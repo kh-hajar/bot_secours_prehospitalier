@@ -1,0 +1,166 @@
+{
+  "protocols": [
+    {
+      "scenario_id": "arret_cardiaque",
+      "title": "Arrêt cardiaque suspecté",
+      "priorite": "vitale_immediate",
+      "champs_bilan": ["appel_lance", "conscience", "respiration", "dae_demande", "rcp_demarree"],
+      "steps": [
+        {
+          "step_order": 1,
+          "instruction_short": "Appelez le 141 ou le 15 en haut-parleur et demandez un défibrillateur (DAE).",
+          "check_question": "L'appel aux secours est-il lancé en haut-parleur ?",
+          "bilan_field": "appel_lance"
+        },
+        {
+          "step_order": 2,
+          "instruction_short": "Secouez doucement les épaules et demandez fort : « Ça va ? Vous m'entendez ? ».",
+          "check_question": "La personne réagit-elle ou répond-elle ?",
+          "bilan_field": "conscience"
+        },
+        {
+          "step_order": 3,
+          "instruction_short": "Regardez si le ventre/la poitrine se soulève et écoutez la respiration pendant 10 secondes maximum.",
+          "check_question": "La personne respire-t-elle normalement ?",
+          "bilan_field": "respiration"
+        },
+        {
+          "step_order": 4,
+          "instruction_short": "Allongez-la sur le dos sur un plan dur, placez vos mains au centre du thorax et commencez à appuyer fort et vite.",
+          "check_question": "Les compressions thoraciques ont-elles commencé ?",
+          "bilan_field": "rcp_demarree"
+        }
+      ]
+    },
+    {
+      "scenario_id": "hemorragie_externe",
+      "title": "Hémorragie externe abondante",
+      "priorite": "vitale_immediate",
+      "champs_bilan": ["appel_lance", "localisation_saignement", "compression_active", "saignement_controle"],
+      "steps": [
+        {
+          "step_order": 1,
+          "instruction_short": "Appuyez fermement avec votre main (ou un linge propre) directement sur la plaie qui saigne.",
+          "check_question": "Exercez-vous une pression ferme et continue sur la plaie ?",
+          "bilan_field": "compression_active"
+        },
+        {
+          "step_order": 2,
+          "instruction_short": "Passez en haut-parleur et appelez le 141 ou le 15 en précisant l'abondance du saignement.",
+          "check_question": "Les secours sont-ils alertés ?",
+          "bilan_field": "appel_lance"
+        },
+        {
+          "step_order": 3,
+          "instruction_short": "Maintenez la pression sans retirer le linge même s'il est imbibé de sang ; ajoutez un autre tissu par-dessus si besoin.",
+          "check_question": "Le saignement diminue-t-il ou reste-t-il abondant ?",
+          "bilan_field": "saignement_controle"
+        }
+      ]
+    },
+    {
+      "scenario_id": "etouffement_obstruction",
+      "title": "Obstruction des voies aériennes (étouffement)",
+      "priorite": "vitale_immediate",
+      "champs_bilan": ["peut_parler_ou_tousser", "claques_dos_effectuees", "compressions_effectuees", "objet_expulse"],
+      "steps": [
+        {
+          "step_order": 1,
+          "instruction_short": "Demandez à la personne si elle peut parler, crier ou tousser efficacement.",
+          "check_question": "Peut-elle parler ou tousser franchement ?",
+          "bilan_field": "peut_parler_ou_tousser"
+        },
+        {
+          "step_order": 2,
+          "instruction_short": "Penchez-la en avant et donnez jusqu'à 5 claques fermes dans le dos, entre les omoplates, avec le talon de la main.",
+          "check_question": "L'obstruction a-t-elle été levée après les claques dans le dos ?",
+          "bilan_field": "objet_expulse"
+        },
+        {
+          "step_order": 3,
+          "instruction_short": "Si rien ne sort, placez-vous derrière elle et effectuez des compressions abdominales (ou thoraciques si grossesse/obésité).",
+          "check_question": "Avez-vous réalisé les compressions et la personne respire-t-elle mieux ?",
+          "bilan_field": "compressions_effectuees"
+        }
+      ]
+    },
+    {
+      "scenario_id": "inconscience_pls",
+      "title": "Perte de connaissance avec respiration",
+      "priorite": "vitale_ou_grave",
+      "champs_bilan": ["conscience", "respiration", "pls_realisee", "appel_lance"],
+      "steps": [
+        {
+          "step_order": 1,
+          "instruction_short": "Vérifiez si la personne réagit à la voix et à une stimulation simple, puis observez sa respiration.",
+          "check_question": "Est-elle toujours inconsciente mais respire-t-elle bien ?",
+          "bilan_field": "respiration"
+        },
+        {
+          "step_order": 2,
+          "instruction_short": "Tournez-la délicatement sur le côté en position latérale de sécurité (PLS) tout en maintenant la tête alignée.",
+          "check_question": "La position latérale de sécurité est-elle en place ?",
+          "bilan_field": "pls_realisee"
+        },
+        {
+          "step_order": 3,
+          "instruction_short": "Appelez le 141 ou le 15 en haut-parleur et surveillez la respiration jusqu'à l'arrivée des secours.",
+          "check_question": "L'appel est-il passé et la respiration reste-t-elle visible ?",
+          "bilan_field": "appel_lance"
+        }
+      ]
+    },
+    {
+      "scenario_id": "brulure_grave",
+      "title": "Brûlure grave (thermique ou chimique)",
+      "priorite": "grave_a_surveiller",
+      "champs_bilan": ["agent_brulure", "refroidissement_eau", "appel_lance", "vetements_retires"],
+      "steps": [
+        {
+          "step_order": 1,
+          "instruction_short": "Éloignez le danger (coupez le courant/gaz si besoin) et arrosez la brûlure à l'eau tempérée (pas glacée) sans coller de vêtement.",
+          "check_question": "Le refroidissement à l'eau tempérée a-t-il commencé ?",
+          "bilan_field": "refroidissement_eau"
+        },
+        {
+          "step_order": 2,
+          "instruction_short": "Appelez le 141 ou le 15 en précisant l'origine de la brûlure (feu, eau chaude, produit chimique, électricité).",
+          "check_question": "Les secours sont-ils informés de la cause et de la zone touchée ?",
+          "bilan_field": "appel_lance"
+        },
+        {
+          "step_order": 3,
+          "instruction_short": "Ne percez aucune cloque, n'appliquez ni corps gras ni coton, et maintenez la personne au chaud hors de la zone brûlée.",
+          "check_question": "La zone brûlée est-elle protégée sans produit ni vêtement collé ?",
+          "bilan_field": "vetements_retires"
+        }
+      ]
+    },
+    {
+      "scenario_id": "malaise_douleur_thoracique",
+      "title": "Malaise ou douleur thoracique",
+      "priorite": "grave_a_surveiller",
+      "champs_bilan": ["conscience", "douleur_thoracique", "position_repos", "appel_lance"],
+      "steps": [
+        {
+          "step_order": 1,
+          "instruction_short": "Installez la personne immédiatement dans la position où elle se sent le moins gênée (souvent demi-assise) et desserrez ce qui gêne.",
+          "check_question": "La personne est-elle installée au repos sans effort à fournir ?",
+          "bilan_field": "position_repos"
+        },
+        {
+          "step_order": 2,
+          "instruction_short": "Appelez le 141 ou le 15 en haut-parleur et décrivez la douleur (poitrine, bras, mâchoire, essoufflement, sueurs).",
+          "check_question": "L'appel médical est-il en cours avec la description des symptômes ?",
+          "bilan_field": "appel_lance"
+        },
+        {
+          "step_order": 3,
+          "instruction_short": "Gardez la personne calme, ne lui donnez rien à boire ou manger sans avis médical, et surveillez sa conscience et sa respiration.",
+          "check_question": "Reste-t-elle consciente et alerte pendant l'attente des secours ?",
+          "bilan_field": "conscience"
+        }
+      ]
+    }
+  ]
+}

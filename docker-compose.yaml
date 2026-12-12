@@ -1,0 +1,57 @@
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: secours_nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api
+    networks:
+      - edge_net
+
+  api:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: secours_api
+    env_file:
+      - .env
+    expose:
+      - "8000"
+    volumes:
+      - ./app:/code
+      - ./data:/code/data:ro
+    depends_on:
+      - qdrant
+      - ollama
+    networks:
+      - edge_net
+      - backend_net
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: secours_qdrant
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - backend_net
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: secours_ollama
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - backend_net
+
+volumes:
+  qdrant_data:
+  ollama_data:
+
+networks:
+  edge_net:
+    driver: bridge
+  backend_net:
+    driver: bridge
