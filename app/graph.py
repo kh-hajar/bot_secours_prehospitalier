@@ -11,7 +11,7 @@ from qdrant_client.models import FieldCondition, Filter, MatchValue
 from bilan import build_bilan_summary, record_field_event, record_scenario_event
 from fallback import classify_reply_fallback, classify_scenario_fallback
 from protocols import get_step_payload, get_transitions
-from rag.retriever import search_official_guidance
+from rag.retriever import _embed_query, search_official_guidance
 from schemas import ReplyClassification, ScenarioClassification, SessionState
 
 logger = logging.getLogger(__name__)
@@ -158,6 +158,25 @@ Réponds UNIQUEMENT avec un JSON valide :
     display_lang = _normalize_display_lang(parsed.detected_language)
 
     if parsed.scenario_id == "inconnu":
+        # Tentative de recherche sémantique dans Qdrant (bge-m3) avant de demander une précision
+        try:
+            q_client = get_qdrant_client()
+            if q_client.collection_exists(COLLECTION_NAME):
+                vec = _embed_query(msg)
+                hits = q_client.query_points(
+                    collection_name=COLLECTION_NAME,
+                    query=vec,
+                    limit=1,
+                    with_payload=True,
+                ).points
+                if hits and (hits[0].score or 0.0) >= 0.45:
+                    hit_scenario = (hits[0].payload or {}).get("scenario_id")
+                    if hit_scenario in VALID_SCENARIOS:
+                        parsed.scenario_id = hit_scenario
+        except Exception:
+            logger.debug("Recherche sémantique Qdrant indisponible pour le triage initial")
+
+    if parsed.scenario_id == "inconnu":
         return {
             "language": display_lang,
             "scenario_id": None,
@@ -166,7 +185,7 @@ Réponds UNIQUEMENT avec un JSON valide :
             "current_bilan_field": None,
             "instruction_short": UI_MESSAGES["ask_scenario"][display_lang],
             "check_question": UI_MESSAGES["ask_describe"][display_lang],
-            "guardrail_notice": None,
+            "guardrail_notice": f"Message reçu (« {msg[:60]} ») : précisez le symptôme principal ou choisissez un des 6 cas ci-dessous.",
             "is_completed": False,
             "needs_reclassify": False,
             "fallback_used": fallback_used,
