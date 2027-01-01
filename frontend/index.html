@@ -335,16 +335,13 @@
 
   <main class="container">
 
-    <!-- Barre d'outils claire : Langue + Thème + Réinitialisation visible -->
+    <!-- Barre d'outils claire : Boutons de langue + Thème + Réinitialisation visible -->
     <div class="toolbar">
       <div class="toolbar-group">
-        <select id="lang-select" class="lang-select" aria-label="Langue">
-          <option value="auto">🌐 Auto</option>
-          <option value="fr">🇫🇷 Français</option>
-          <option value="en">🇬🇧 English</option>
-          <option value="ar">🇲🇦 العربية</option>
-          <option value="darija">🇲🇦 الدارجة</option>
-        </select>
+        <button class="btn-speak" type="button" onclick="selectLanguage('fr')">🇫🇷 Français</button>
+        <button class="btn-speak" type="button" onclick="selectLanguage('en')">🇬🇧 English</button>
+        <button class="btn-speak" type="button" onclick="selectLanguage('ar')">🇲🇦 العربية</button>
+        <button class="btn-speak" type="button" onclick="selectLanguage('darija')">🇲🇦 الدارجة</button>
         <button id="theme-btn" class="btn-speak" type="button" onclick="toggleTheme()">🌙 Mode sombre</button>
       </div>
       <button id="reset-btn" class="btn-reset-main" type="button" onclick="resetSession()">🔄 Nouvelle urgence</button>
@@ -664,17 +661,14 @@
       document.getElementById("theme-btn").textContent = document.body.classList.contains("dark") ? t("lightBtn") : t("darkBtn");
     }
 
-    document.getElementById("lang-select").addEventListener("change", (e) => {
-      const val = e.target.value;
-      if (val !== "auto") {
-        applyUiLanguage(val);
-        if (!currentScenarioId) {
-          document.getElementById("step-badge").textContent = t("readyBadge");
-          document.getElementById("instruction-text").textContent = t("welcome");
-          document.getElementById("bilan-summary").textContent = t("waiting");
-        }
+    function selectLanguage(lang) {
+      applyUiLanguage(lang);
+      if (!currentScenarioId) {
+        document.getElementById("step-badge").textContent = t("readyBadge");
+        document.getElementById("instruction-text").textContent = t("welcome");
+        document.getElementById("bilan-summary").textContent = t("waiting");
       }
-    });
+    }
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -851,7 +845,6 @@
       const sendBtn = document.getElementById("send-btn");
       const inputEl = document.getElementById("msg-input");
       const landmark = document.getElementById("landmark-input").value.trim();
-      const selectedLang = document.getElementById("lang-select").value;
       gpsCoords.landmark = landmark || null;
 
       sendBtn.disabled = true;
@@ -864,7 +857,7 @@
           body: JSON.stringify({
             session_id: sessionId,
             message: text,
-            language: selectedLang === "auto" ? null : selectedLang,
+            language: activeLang,
             gps: gpsCoords
           })
         });

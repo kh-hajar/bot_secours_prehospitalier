@@ -122,6 +122,22 @@ def _call_ollama_json(prompt: str) -> dict[str, Any]:
         return json.loads(raw_text)
 
 
+def language_node(state: SessionState) -> dict[str, Any]:
+    """Nœud dédié à la détection ou au changement explicite de langue."""
+    msg = (state.get("user_message") or "").strip().lower()
+    explicit_map = {
+        "arabe": "ar", "arabic": "ar", "بالعربية": "ar", "العربية": "ar",
+        "darija": "darija", "بالدارجة": "darija", "الدارجة": "darija",
+        "anglais": "en", "english": "en", "انجليزية": "en",
+        "français": "fr", "francais": "fr", "french": "fr", "فرنسية": "fr",
+    }
+    if any(k in msg for k in ("parle en", "continue en", "switch to", "change language", "هضر ب", "تكلم ب", "كمل ب")):
+        for kw, code in explicit_map.items():
+            if kw in msg:
+                return {"language": code}
+    return {"language": _normalize_display_lang(state.get("language", "fr"))}
+
+
 def classify_scenario_node(state: SessionState) -> dict[str, Any]:
     msg = state["user_message"]
     prompt = f"""Tu es un classificateur d'urgence pré-hospitalière multilingue.
@@ -155,7 +171,22 @@ Réponds UNIQUEMENT avec un JSON valide :
         parsed = classify_scenario_fallback(msg)
         fallback_used = True
 
-    display_lang = _normalize_display_lang(parsed.detected_language)
+    # Préserver la langue de la session si l'utilisateur clique sur un bouton rapide ("oui"/"non"/"repeter")
+    if parsed.reply_kind in {"oui", "non", "repeter"} and state.get("language"):
+        display_lang = _normalize_display_lang(state["language"])
+    else:
+        display_lang = _normalize_display_lang(parsed.detected_language)
+
+    if parsed.reply_kind == "changer_langue":
+        new_lang = _normalize_display_lang(parsed.target_language or display_lang)
+        return {
+            "language": new_lang,
+            "current_step": current_step,
+            "bilan": bilan,
+            "guardrail_notice": None,
+            "needs_reclassify": False,
+            "fallback_used": fallback_used,
+        }
 
     if parsed.scenario_id == "inconnu":
         # Tentative de recherche sémantique dans Qdrant (bge-m3) avant de demander une précision
@@ -225,6 +256,7 @@ Valeurs possibles pour reply_kind :
 - "repeter" : répéter la consigne (ex: répète, repeat, عاود, 3awed, ma fhemtch)
 - "question_hors_protocole" : l'utilisateur pose une question sur la cause ou demande un avis médical au lieu de répondre (ex: "pourquoi ça lui est arrivé ?", "3lash w9a3 lo ca", "chno ssbab", "why did this happen?")
 - "changer_scenario" : l'utilisateur conteste ou corrige le scénario en cours, ou signale un autre problème d'urgence principal (ex: "non c'est pas une brûlure, c'est son cœur", "je me suis trompé, il s'étouffe", "actually he's bleeding heavily", "لا ماشي حرقة راه قلبو", "la machi hadchi, rah tay7 w ma kitnefes-ch")
+- "changer_langue" : l'utilisateur demande à changer de langue (ex: "parle en arabe", "continue en anglais", "هضر بالدارجة", "switch to french") — renseigne alors target_language ("fr", "en", "ar", "darija", "darija_latin")
 - "autre" : autre information utile
 
 Détecte aussi detected_language parmi : "fr", "en", "ar", "darija", "darija_latin".
@@ -234,7 +266,7 @@ Question posée : "{state.get("check_question", "")}"
 Réponse utilisateur : "{msg}"
 
 Réponds UNIQUEMENT avec un JSON valide :
-{{"reply_kind": "...", "detected_language": "...", "extracted_value": "..."}}
+{{"reply_kind": "...", "detected_language": "...", "target_language": null, "extracted_value": "..."}}
 """
     fallback_used = False
     try:
@@ -247,7 +279,22 @@ Réponds UNIQUEMENT avec un JSON valide :
         parsed = classify_reply_fallback(msg)
         fallback_used = True
 
-    display_lang = _normalize_display_lang(parsed.detected_language)
+    # Préserver la langue de la session si l'utilisateur clique sur un bouton rapide ("oui"/"non"/"repeter")
+    if parsed.reply_kind in {"oui", "non", "repeter"} and state.get("language"):
+        display_lang = _normalize_display_lang(state["language"])
+    else:
+        display_lang = _normalize_display_lang(parsed.detected_language)
+
+    if parsed.reply_kind == "changer_langue":
+        new_lang = _normalize_display_lang(parsed.target_language or display_lang)
+        return {
+            "language": new_lang,
+            "current_step": current_step,
+            "bilan": bilan,
+            "guardrail_notice": None,
+            "needs_reclassify": False,
+            "fallback_used": fallback_used,
+        }
 
     # Si l'utilisateur conteste le cas en cours ("non c'est pas une brûlure, c'est son cœur"),
     # on garde bilan/gps/session_id et on archive l'ancien scénario avant de reclassifier.
@@ -475,11 +522,13 @@ def route_after_scenario(state: SessionState) -> str:
 def build_emergency_graph():
     builder = StateGraph(SessionState)
 
+    builder.add_node("language_node", language_node)
     builder.add_node("classify_scenario", classify_scenario_node)
     builder.add_node("classify_reply", classify_reply_and_advance_node)
     builder.add_node("rag_step", retrieve_step_rag_node)
 
-    builder.add_conditional_edges(START, route_after_entry)
+    builder.add_edge(START, "language_node")
+    builder.add_conditional_edges("language_node", route_after_entry)
     builder.add_conditional_edges("classify_scenario", route_after_scenario)
     builder.add_conditional_edges("classify_reply", route_after_reply)
     builder.add_edge("rag_step", END)

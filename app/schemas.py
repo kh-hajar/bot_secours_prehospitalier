@@ -20,6 +20,7 @@ UserReplyKind = Literal[
     "repeter",
     "question_hors_protocole",
     "changer_scenario",
+    "changer_langue",
     "autre",
 ]
 
@@ -33,6 +34,7 @@ class ScenarioClassification(BaseModel):
 class ReplyClassification(BaseModel):
     reply_kind: UserReplyKind = Field(default="autre")
     detected_language: DetectedLanguage = Field(default="fr")
+    target_language: DetectedLanguage | None = Field(default=None)
     extracted_value: str | None = Field(default=None)
 
 
