@@ -52,6 +52,14 @@ Système conteneurisé et souverain guidant un témoin étape par étape dans le
 
 ---
 
+## Nouveautés Sprint 3 (Final)
+
+- **RAG sur documentation officielle** (`data/docs/guides_secours_officiels.json`, `app/rag/retriever.py`) : réponses sourcées (PSC1 / Croix-Rouge / ERC / SAMU) aux questions de clarification, indexées dans Qdrant (`docs_officiels_secours`) avec fallback local.
+- **Écran de clôture complet** (`is_completed = true`) : chronologie horodatée des gestes, consignes de surveillance adaptées au scénario, et export du bilan en **JSON** ou **PDF (impression)**.
+- **Icône PWA mobile** (`frontend/icons/icon.svg`) intégrée dans `manifest.json`, `index.html` et `sw.js`.
+
+---
+
 ## Nouveautés Sprint 2
 
 - **Reclassification dynamique** (`changer_scenario`) dans le même tour avec archivage de l'ancien scénario (`previous_scenarios`).
