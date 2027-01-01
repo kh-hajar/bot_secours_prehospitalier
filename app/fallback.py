@@ -3,12 +3,15 @@ import re
 from schemas import ReplyClassification, ScenarioClassification
 
 _ARABIC_RE = re.compile(r"[\u0600-\u06FF]")
+_ARABIZI_DIGIT_WORD_RE = re.compile(r"\b(?:[a-z]+[379][a-z0-9]*|[379][a-z]+)\b")
 
 _DARIJA_AR_MARKERS = ("شنو", "واش", "بزاف", "راه", "ماشي", "ديال", "فاش", "حريق", "سخفة", "حصلت", "كيتنفس")
 _DARIJA_LATIN_MARKERS = (
-    "kayn", "bezaf", "t7re9", "7sel", "7el9", "9alb", "kitnefes", "ma b9ach",
-    "machi", "w9a3", "3lash", "3awed", "3endo", "7ri9", "sedro", "tay7", "dem",
-    "iyeh", "walo", "kmmel", "drtha", "ma fhemtch",
+    "kayn", "makaynch", "bezaf", "bzaf", "t7re9", "7sel", "7el9", "9alb", "kitnefes",
+    "ma b9ach", "machi", "w9a3", "3lash", "3awed", "3endo", "7ri9", "sedro", "tay7",
+    "ta7", "dem", "iyeh", "walo", "kmmel", "drtha", "ma fhemtch", "wach", "chno",
+    "khouya", "khti", "sakhfan", "skhef", "ghma", "3afak", "daba", "is3af", "tbib",
+    "kaysil", "may9derch", "7er9a", "dyal", "dial", "rah", "raha", "chwiya", "safi",
 )
 _EN_MARKERS = ("bleeding", "choking", "burn", "burned", "chest pain", "cardiac", "unconscious", "breathing", "help", "repeat", "next", "why did", "actually", "wrong")
 
@@ -82,7 +85,7 @@ def detect_language_fallback(text: str) -> str:
         if any(m in raw for m in _DARIJA_AR_MARKERS):
             return "darija"
         return "ar"
-    if any(m in low for m in _DARIJA_LATIN_MARKERS):
+    if any(m in low for m in _DARIJA_LATIN_MARKERS) or _ARABIZI_DIGIT_WORD_RE.search(low):
         return "darija_latin"
     if any(_contains_word_or_phrase(low, m) for m in _EN_MARKERS):
         return "en"
