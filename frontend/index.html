@@ -10,16 +10,33 @@
   <meta name="theme-color" content="#dc2626" />
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
       --red: #dc2626;
-      --red-dark: #991b1b;
+      --red-dark: #b91c1c;
       --blue: #2563eb;
       --green: #16a34a;
       --amber: #d97706;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      --question-color: #1d4ed8;
+      --notice-bg: #fef3c7;
+      --notice-text: #92400e;
+    }
+    body.dark {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --surface: #0f172a;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+      --question-color: #93c5fd;
+      --notice-bg: rgba(217, 119, 6, 0.2);
+      --notice-text: #fde68a;
     }
     * { box-sizing: border-box; }
     body {
@@ -28,20 +45,21 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
+      transition: background 0.2s ease, color 0.2s ease;
     }
     .emergency-bar {
       position: sticky;
       top: 0;
       z-index: 50;
-      background: var(--red-dark);
-      border-bottom: 2px solid #f87171;
+      background: var(--red);
+      box-shadow: 0 2px 10px rgba(185, 28, 28, 0.25);
       padding: 10px 14px;
     }
     .emergency-buttons {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      max-width: 900px;
+      max-width: 860px;
       margin: 0 auto;
     }
     .btn-call {
@@ -52,31 +70,45 @@
       font-weight: 800;
       text-decoration: none;
       padding: 10px 6px;
-      border-radius: 8px;
+      border-radius: 10px;
       font-size: 0.95rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
     }
     .speaker-tip {
       text-align: center;
       font-size: 0.85rem;
       margin-top: 6px;
-      color: #fee2e2;
+      color: #ffffff;
       font-weight: 600;
     }
     .container {
-      max-width: 900px;
+      max-width: 860px;
       margin: 0 auto;
       padding: 16px;
       display: grid;
       gap: 16px;
     }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .toolbar-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow);
     }
-    h1, h2, h3 { margin: 0 0 10px 0; }
-    h2 { font-size: 1.05rem; color: #e2e8f0; }
+    h2 { margin: 0 0 10px 0; font-size: 1.05rem; }
     .top-row {
       display: flex;
       flex-wrap: wrap;
@@ -85,34 +117,39 @@
       justify-content: space-between;
     }
     .badge {
-      background: #0f172a;
+      background: var(--surface);
       border: 1px solid var(--border);
-      padding: 6px 10px;
-      border-radius: 8px;
+      padding: 6px 12px;
+      border-radius: 10px;
       font-family: monospace;
       font-size: 0.85rem;
+      color: var(--muted);
     }
     .lang-select {
-      background: #0f172a;
+      background: var(--card);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 0.9rem;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.92rem;
       font-weight: 600;
+      cursor: pointer;
     }
     input[type="text"] {
       width: 100%;
-      padding: 12px;
-      border-radius: 8px;
+      padding: 13px 14px;
+      border-radius: 12px;
       border: 1px solid var(--border);
-      background: #0f172a;
+      background: var(--surface);
       color: var(--text);
       font-size: 1rem;
     }
+    input[type="text"]:focus {
+      outline: 2px solid var(--blue);
+      border-color: transparent;
+    }
     .step-box {
-      border-left: 5px solid var(--blue);
-      padding-left: 14px;
+      border-top: 5px solid var(--blue);
     }
     .step-header {
       display: flex;
@@ -126,84 +163,112 @@
       background: var(--blue);
       color: white;
       font-weight: 700;
-      padding: 4px 12px;
+      padding: 5px 14px;
       border-radius: 999px;
-      font-size: 0.85rem;
+      font-size: 0.88rem;
     }
     .fallback-pill {
       display: inline-block;
-      background: rgba(217, 119, 6, 0.25);
+      background: var(--notice-bg);
       border: 1px solid var(--amber);
-      color: #fde68a;
-      padding: 2px 8px;
+      color: var(--notice-text);
+      padding: 3px 10px;
       border-radius: 999px;
-      font-size: 0.75rem;
+      font-size: 0.78rem;
       font-weight: 700;
       margin-left: 6px;
     }
     .instruction {
-      font-size: 1.25rem;
+      font-size: 1.32rem;
       font-weight: 700;
-      margin: 12px 0 8px 0;
+      margin: 14px 0 8px 0;
     }
     .question {
-      font-size: 1.05rem;
-      color: #93c5fd;
+      font-size: 1.08rem;
+      color: var(--question-color);
       font-weight: 600;
       margin-top: 8px;
     }
     .notice {
-      background: rgba(217, 119, 6, 0.2);
+      background: var(--notice-bg);
       border: 1px solid var(--amber);
-      color: #fde68a;
-      padding: 10px 12px;
-      border-radius: 8px;
-      margin-top: 10px;
+      color: var(--notice-text);
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-top: 12px;
       font-size: 0.95rem;
+      font-weight: 500;
+    }
+    .scenario-presets {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin: 14px 0;
+    }
+    .preset-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 11px 10px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: center;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .preset-btn:hover {
+      border-color: var(--blue);
+      transform: translateY(-1px);
     }
     .quick-actions {
       display: flex;
       gap: 10px;
-      margin: 12px 0;
+      margin: 14px 0;
       flex-wrap: wrap;
     }
     button {
       cursor: pointer;
       border: none;
-      border-radius: 8px;
-      padding: 12px 16px;
-      font-size: 0.95rem;
+      border-radius: 12px;
+      padding: 13px 18px;
+      font-size: 0.98rem;
       font-weight: 700;
       color: white;
     }
     button:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-yes { background: var(--green); flex: 1; }
-    .btn-no { background: var(--red); flex: 1; }
-    .btn-repeat { background: #475569; }
-    .btn-speak { background: #334155; font-size: 0.85rem; padding: 8px 12px; }
-    .btn-send { background: var(--blue); }
-    .btn-reset {
-      background: transparent;
+    .btn-yes { background: var(--green); flex: 1; min-width: 110px; }
+    .btn-no { background: var(--red); flex: 1; min-width: 110px; }
+    .btn-repeat { background: #64748b; }
+    .btn-speak {
+      background: var(--surface);
+      color: var(--text);
       border: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 0.85rem;
-      padding: 7px 12px;
+      font-size: 0.88rem;
+      padding: 9px 13px;
+    }
+    .btn-send { background: var(--blue); }
+    .btn-reset-main {
+      background: var(--red);
+      color: #ffffff;
+      font-size: 0.9rem;
+      padding: 9px 14px;
+      border-radius: 10px;
     }
     .btn-copy {
       background: var(--blue);
-      font-size: 0.85rem;
-      padding: 8px 12px;
+      font-size: 0.88rem;
+      padding: 9px 14px;
     }
     .input-row {
       display: flex;
       gap: 8px;
-      margin-top: 8px;
+      margin-top: 10px;
     }
     .tool-box {
-      border: 1px solid var(--amber);
-      background: rgba(15, 23, 42, 0.7);
-      border-radius: 10px;
-      padding: 12px;
+      border: 2px solid var(--amber);
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 12px 14px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -214,7 +279,7 @@
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      background: #475569;
+      background: #94a3b8;
       display: inline-block;
       transition: transform 0.08s ease, background 0.08s ease;
     }
@@ -227,18 +292,18 @@
       font-family: monospace;
       font-size: 1.35rem;
       font-weight: 800;
-      color: #fde68a;
+      color: var(--amber);
     }
     .summary-pre {
-      background: #0f172a;
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
+      border-radius: 12px;
+      padding: 14px;
       white-space: pre-wrap;
       font-family: inherit;
-      font-size: 0.92rem;
+      font-size: 0.95rem;
       margin: 10px 0 0 0;
-      color: #e2e8f0;
+      color: var(--text);
     }
     .bilan-grid {
       display: grid;
@@ -247,10 +312,10 @@
       margin-top: 10px;
     }
     .bilan-item {
-      background: #0f172a;
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
+      border-radius: 10px;
+      padding: 9px 11px;
     }
     .bilan-key { font-size: 0.78rem; color: var(--muted); }
     .bilan-val { font-weight: 700; font-size: 0.92rem; word-break: break-word; }
@@ -270,25 +335,20 @@
 
   <main class="container">
 
-    <!-- Géolocalisation GPS + Repère + Langue -->
-    <section class="card">
-      <div class="top-row">
-        <h2 id="loc-title">📍 Localisation à dicter au régulateur</h2>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <span id="gps-status" class="badge">Recherche GPS...</span>
-          <select id="lang-select" class="lang-select" aria-label="Langue">
-            <option value="auto">🌐 Auto</option>
-            <option value="fr">FR</option>
-            <option value="en">EN</option>
-            <option value="ar">العربية</option>
-            <option value="darija">الدارجة</option>
-          </select>
-        </div>
+    <!-- Barre d'outils claire : Langue + Thème + Réinitialisation visible -->
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <select id="lang-select" class="lang-select" aria-label="Langue">
+          <option value="auto">🌐 Auto</option>
+          <option value="fr">🇫🇷 Français</option>
+          <option value="en">🇬🇧 English</option>
+          <option value="ar">🇲🇦 العربية</option>
+          <option value="darija">🇲🇦 الدارجة</option>
+        </select>
+        <button id="theme-btn" class="btn-speak" type="button" onclick="toggleTheme()">🌙 Mode sombre</button>
       </div>
-      <div style="margin-top: 10px;">
-        <input id="landmark-input" type="text" placeholder="Repère visuel proche (ex: devant la gare, café, pharmacie...)" />
-      </div>
-    </section>
+      <button id="reset-btn" class="btn-reset-main" type="button" onclick="resetSession()">🔄 Nouvelle urgence</button>
+    </div>
 
     <!-- Guidage étape par étape -->
     <section class="card step-box">
@@ -297,18 +357,25 @@
           <span id="step-badge" class="step-badge">Prêt — Décrivez l'urgence</span>
           <span id="fallback-pill" class="fallback-pill" style="display:none;">Mode secours local</span>
         </div>
-        <div style="display:flex; gap:8px; align-items:center;">
-          <button id="speak-btn" class="btn-speak" type="button" onclick="speakInstruction()">🔊 Lire</button>
-          <button id="reset-btn" class="btn-reset" type="button" onclick="resetSession()">Nouvelle urgence</button>
-        </div>
+        <button id="speak-btn" class="btn-speak" type="button" onclick="speakInstruction()">🔊 Lire à voix haute</button>
       </div>
 
       <div id="guardrail-box" class="notice" style="display:none;"></div>
 
       <div id="instruction-text" class="instruction">
-        Décrivez brièvement la situation (FR, EN, العربية ou Darija / Arabizi).
+        Choisissez une urgence ci-dessous ou décrivez la situation.
       </div>
       <div id="question-text" class="question"></div>
+
+      <!-- Boutons rapides de démarrage (affichés avant qu'un scénario soit choisi) -->
+      <div id="scenario-presets" class="scenario-presets">
+        <button class="preset-btn" type="button" onclick="sendMessage('arrêt cardiaque, il ne respire pas')">❤️ Arrêt cardiaque</button>
+        <button class="preset-btn" type="button" onclick="sendMessage('saignement abondant')">🩸 Hémorragie</button>
+        <button class="preset-btn" type="button" onclick="sendMessage('il s\'étouffe')">😮‍💨 Étouffement</button>
+        <button class="preset-btn" type="button" onclick="sendMessage('personne inconsciente qui respire')">😵 Inconscience (PLS)</button>
+        <button class="preset-btn" type="button" onclick="sendMessage('brûlure grave')">🔥 Brûlure grave</button>
+        <button class="preset-btn" type="button" onclick="sendMessage('douleur à la poitrine')">💔 Douleur poitrine</button>
+      </div>
 
       <div id="quick-buttons" class="quick-actions" style="display:none;">
         <button id="btn-yes" class="btn-yes" type="button" onclick="sendMessage('oui')">✅ Oui</button>
@@ -317,7 +384,7 @@
       </div>
 
       <form class="input-row" onsubmit="handleFormSubmit(event)">
-        <input id="msg-input" type="text" placeholder="Écrivez ici (ex: kayn dem bezaf, il s'étouffe...)" required />
+        <input id="msg-input" type="text" placeholder="Écrivez ici (FR, EN, العربية, Darija / Arabizi)..." required />
         <button id="send-btn" class="btn-send" type="submit">Envoyer</button>
       </form>
     </section>
@@ -329,7 +396,7 @@
           <span id="cpr-dot" class="pulse-dot"></span>
           <div>
             <strong id="cpr-title">Métronome RCP (110 bpm)</strong>
-            <div style="font-size:0.82rem; color:var(--muted);" id="cpr-sub">Suivez le rythme pour les compressions thoraciques</div>
+            <div style="font-size:0.84rem; color:var(--muted);" id="cpr-sub">Suivez le rythme pour les compressions thoraciques</div>
           </div>
         </div>
         <div style="display:flex; align-items:center; gap:10px;">
@@ -344,13 +411,31 @@
       <div class="tool-box">
         <div>
           <strong id="burn-title">Minuteur refroidissement brûlure (15 min)</strong>
-          <div style="font-size:0.82rem; color:var(--muted);" id="burn-sub">Eau tempérée en continu, sans glace</div>
+          <div style="font-size:0.84rem; color:var(--muted);" id="burn-sub">Eau tempérée en continu, sans glace</div>
         </div>
         <div style="display:flex; align-items:center; gap:10px;">
           <span id="burn-timer" class="timer-display">15:00</span>
           <button id="burn-toggle-btn" class="btn-yes" style="flex:0;" type="button" onclick="toggleBurnTimer()">Démarrer</button>
           <button id="burn-reset-btn" class="btn-repeat" type="button" onclick="resetBurnTimer()">↺</button>
         </div>
+      </div>
+    </section>
+
+    <!-- Écran de clôture (affiché quand is_completed = true) -->
+    <section id="completion-card" class="card" style="display:none; border: 2px solid var(--green);">
+      <h2 id="completion-title" style="color:var(--green);">✅ Protocole terminé — Surveillance & Chronologie</h2>
+      <div id="completion-timeline" style="margin-bottom:12px;"></div>
+      <ul id="completion-tips" style="margin:0; padding-left:20px;"></ul>
+    </section>
+
+    <!-- Géolocalisation GPS + Repère -->
+    <section class="card">
+      <div class="top-row">
+        <h2 id="loc-title">📍 Localisation à dicter au régulateur</h2>
+        <span id="gps-status" class="badge">Recherche GPS...</span>
+      </div>
+      <div style="margin-top: 10px;">
+        <input id="landmark-input" type="text" placeholder="Repère visuel proche (ex: devant la gare, café, pharmacie...)" />
       </div>
     </section>
 
@@ -368,17 +453,11 @@
       <div id="bilan-container" class="bilan-grid"></div>
     </section>
 
-    <!-- Écran de clôture (affiché quand is_completed = true) -->
-    <section id="completion-card" class="card" style="display:none; border-color: var(--green);">
-      <h2 id="completion-title" style="color:#86efac;">✅ Protocole terminé — Surveillance & Chronologie</h2>
-      <div id="completion-timeline" style="margin-bottom:12px;"></div>
-      <ul id="completion-tips" style="margin:0; padding-left:20px; color:#e2e8f0;"></ul>
-    </section>
-
   </main>
 
   <script>
     const SESSION_STORAGE_KEY = "secours_session_id";
+    const THEME_STORAGE_KEY = "secours_theme";
     let sessionId = localStorage.getItem(SESSION_STORAGE_KEY) || null;
     let activeLang = "fr";
     let currentScenarioId = null;
@@ -403,11 +482,11 @@
         doneSuffix: "Séquence terminée",
         stepWord: "Étape",
         fallbackPill: "Mode secours local",
-        speak: "🔊 Lire",
-        reset: "Nouvelle urgence",
-        welcome: "Décrivez brièvement la situation (FR, EN, العربية ou Darija / Arabizi).",
+        speak: "🔊 Lire à voix haute",
+        reset: "🔄 Nouvelle urgence",
+        welcome: "Choisissez une urgence ci-dessous ou décrivez la situation.",
         yes: "✅ Oui", no: "❌ Non", repeat: "🔁 Répéter",
-        msgPlaceholder: "Écrivez ici (ex: kayn dem bezaf, il s'étouffe...)",
+        msgPlaceholder: "Écrivez ici (FR, EN, العربية, Darija / Arabizi)...",
         send: "Envoyer",
         bilanTitle: "📋 Bilan Secouriste (à lire au médecin du 141)",
         copyBtn: "📋 Copier le bilan",
@@ -424,6 +503,8 @@
         gpsPending: "Recherche GPS...",
         gpsUnavailable: "GPS non disponible — indiquez un repère",
         gpsDenied: "GPS refusé — saisissez un repère ci-dessous",
+        darkBtn: "🌙 Mode sombre",
+        lightBtn: "☀️ Mode clair",
       },
       en: {
         samu: "141 SAMU", fire: "15 Fire Dept", mobile: "112 Mobile",
@@ -434,11 +515,11 @@
         doneSuffix: "Sequence completed",
         stepWord: "Step",
         fallbackPill: "Local fallback mode",
-        speak: "🔊 Read",
-        reset: "New emergency",
-        welcome: "Briefly describe the emergency (FR, EN, العربية or Darija / Arabizi).",
+        speak: "🔊 Read aloud",
+        reset: "🔄 New emergency",
+        welcome: "Choose an emergency below or describe the situation.",
         yes: "✅ Yes", no: "❌ No", repeat: "🔁 Repeat",
-        msgPlaceholder: "Type here (e.g., heavy bleeding, choking...)",
+        msgPlaceholder: "Type here (FR, EN, العربية, Darija / Arabizi)...",
         send: "Send",
         bilanTitle: "📋 First-Aid Summary (to read to 141 doctor)",
         copyBtn: "📋 Copy summary",
@@ -455,6 +536,8 @@
         gpsPending: "Getting GPS...",
         gpsUnavailable: "GPS unavailable — enter a landmark",
         gpsDenied: "GPS denied — enter a landmark below",
+        darkBtn: "🌙 Dark mode",
+        lightBtn: "☀️ Light mode",
       },
       ar: {
         samu: "141 الإسعاف", fire: "15 الوقاية المدنية", mobile: "112 طوارئ",
@@ -465,11 +548,11 @@
         doneSuffix: "انتهت الخطوات",
         stepWord: "الخطوة",
         fallbackPill: "وضع الاحتياط المحلي",
-        speak: "🔊 قراءة",
-        reset: "حالة جديدة",
-        welcome: "صف الحالة باختصار (فرنسية، إنجليزية، عربية أو دارجة).",
+        speak: "🔊 قراءة بصوت عالٍ",
+        reset: "🔄 حالة جديدة",
+        welcome: "اختر حالة طارئة أدناه أو صف ما يحدث.",
         yes: "✅ نعم", no: "❌ لا", repeat: "🔁 إعادة",
-        msgPlaceholder: "اكتب هنا (مثال: نزيف حاد، اختناق...)",
+        msgPlaceholder: "اكتب هنا (فرنسية، إنجليزية، عربية أو دارجة)...",
         send: "إرسال",
         bilanTitle: "📋 ملخص الإسعاف (لقراءته لطبيب 141)",
         copyBtn: "📋 نسخ الملخص",
@@ -486,6 +569,8 @@
         gpsPending: "جارٍ تحديد الموقع...",
         gpsUnavailable: "GPS غير متاح — اكتب علامة قريبة",
         gpsDenied: "تم رفض GPS — اكتب علامة قريبة أدناه",
+        darkBtn: "🌙 الوضع الليلي",
+        lightBtn: "☀️ الوضع النهاري",
       },
       darija: {
         samu: "141 الإسعاف", fire: "15 البومبية", mobile: "112 طوارئ",
@@ -496,11 +581,11 @@
         doneSuffix: "سالاو الخطوات",
         stepWord: "المرحلة",
         fallbackPill: "الوضع المحلي",
-        speak: "🔊 قرا",
-        reset: "حالة جديدة",
-        welcome: "وصف ليا باختصار شنو واقع (فرنسية، إنجليزية، عربية ولا دارجة).",
+        speak: "🔊 قرا بصوت عالي",
+        reset: "🔄 حالة جديدة",
+        welcome: "ختار الحالة لتحت ولا وصف ليا شنو واقع.",
         yes: "✅ إيه", no: "❌ لا", repeat: "🔁 عاود",
-        msgPlaceholder: "كتب هنا (مثال: كاين دم بزاف، خناق...)",
+        msgPlaceholder: "كتب هنا (فرنسية، إنجليزية، عربية ولا دارجة)...",
         send: "صيفط",
         bilanTitle: "📋 ملخص الإسعاف (باش تقراه لطبيب 141)",
         copyBtn: "📋 كوبي الملخص",
@@ -517,12 +602,26 @@
         gpsPending: "كنقلبو على GPS...",
         gpsUnavailable: "GPS ما خدامش — كتب علامة قريبة",
         gpsDenied: "GPS مرفوض — كتب علامة قريبة لتحت",
+        darkBtn: "🌙 الوضع الليلي",
+        lightBtn: "☀️ الوضع النهاري",
       }
     };
 
     function t(key) {
       const pack = I18N[activeLang] || I18N.fr;
       return pack[key] || I18N.fr[key] || key;
+    }
+
+    function applyTheme(theme) {
+      const isDark = theme === "dark";
+      document.body.classList.toggle("dark", isDark);
+      localStorage.setItem(THEME_STORAGE_KEY, isDark ? "dark" : "light");
+      document.getElementById("theme-btn").textContent = isDark ? t("lightBtn") : t("darkBtn");
+    }
+
+    function toggleTheme() {
+      const isDark = document.body.classList.contains("dark");
+      applyTheme(isDark ? "light" : "dark");
     }
 
     function applyUiLanguage(lang, emergencyObj) {
@@ -562,6 +661,7 @@
       document.getElementById("burn-title").textContent = t("burnTitle");
       document.getElementById("burn-sub").textContent = t("burnSub");
       document.getElementById("burn-toggle-btn").textContent = burnInterval ? t("pause") : t("start");
+      document.getElementById("theme-btn").textContent = document.body.classList.contains("dark") ? t("lightBtn") : t("darkBtn");
     }
 
     document.getElementById("lang-select").addEventListener("change", (e) => {
@@ -576,12 +676,10 @@
       }
     });
 
-    // Enregistrement du Service Worker PWA
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
 
-    // Récupération automatique GPS
     function initGPS() {
       const statusEl = document.getElementById("gps-status");
       statusEl.textContent = t("gpsPending");
@@ -679,6 +777,34 @@
       if (scenarioId !== "brulure_grave") pauseBurnTimer();
     }
 
+    function renderCompletionCard(data) {
+      const card = document.getElementById("completion-card");
+      const timelineEl = document.getElementById("completion-timeline");
+      const tipsEl = document.getElementById("completion-tips");
+      timelineEl.replaceChildren();
+      tipsEl.replaceChildren();
+
+      if (!data.is_completed) {
+        card.style.display = "none";
+        return;
+      }
+
+      card.style.display = "block";
+      const details = data.completion_details || {};
+      for (const item of details.timeline || []) {
+        const row = document.createElement("div");
+        row.className = "bilan-item";
+        row.style.marginBottom = "6px";
+        row.textContent = `⏱️ ${item.time} — ${item.label}`;
+        timelineEl.appendChild(row);
+      }
+      for (const tip of details.monitoring_tips || []) {
+        const li = document.createElement("li");
+        li.textContent = tip;
+        tipsEl.appendChild(li);
+      }
+    }
+
     function applyResponseState(data) {
       if (data.language && I18N[data.language]) {
         applyUiLanguage(data.language, data.emergency);
@@ -714,54 +840,11 @@
       instrEl.dir = isArabic ? "rtl" : "ltr";
       questEl.dir = isArabic ? "rtl" : "ltr";
 
+      document.getElementById("scenario-presets").style.display = data.scenario_id ? "none" : "grid";
       document.getElementById("quick-buttons").style.display = data.scenario_id ? "flex" : "none";
       updateContextualTools(data.scenario_id);
       renderBilan(data.bilan, data.bilan_summary);
       renderCompletionCard(data);
-    }
-
-    function renderCompletionCard(data) {
-      const card = document.getElementById("completion-card");
-      const timelineEl = document.getElementById("completion-timeline");
-      const tipsEl = document.getElementById("completion-tips");
-      timelineEl.replaceChildren();
-      tipsEl.replaceChildren();
-
-      if (!data.is_completed) {
-        card.style.display = "none";
-        return;
-      }
-
-      card.style.display = "block";
-      const details = data.completion_details || {};
-      for (const item of details.timeline || []) {
-        const row = document.createElement("div");
-        row.className = "bilan-item";
-        row.style.marginBottom = "6px";
-        row.textContent = `⏱️ ${item.time} — ${item.label}`;
-        timelineEl.appendChild(row);
-      }
-      for (const tip of details.monitoring_tips || []) {
-        const li = document.createElement("li");
-        li.textContent = tip;
-        tipsEl.appendChild(li);
-      }
-    }
-
-    function exportBilanJson() {
-      const payload = {
-        session_id: sessionId,
-        scenario_id: currentScenarioId,
-        gps: gpsCoords,
-        summary: lastSummaryText,
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `bilan_secours_${sessionId || "session"}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
     }
 
     async function sendMessage(text) {
@@ -843,9 +926,26 @@
       document.getElementById("instruction-text").dir = (activeLang === "ar" || activeLang === "darija") ? "rtl" : "ltr";
       document.getElementById("question-text").textContent = "";
       document.getElementById("guardrail-box").style.display = "none";
+      document.getElementById("scenario-presets").style.display = "grid";
       document.getElementById("quick-buttons").style.display = "none";
       document.getElementById("completion-card").style.display = "none";
       renderBilan({}, "");
+    }
+
+    function exportBilanJson() {
+      const payload = {
+        session_id: sessionId,
+        scenario_id: currentScenarioId,
+        gps: gpsCoords,
+        summary: lastSummaryText,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bilan_secours_${sessionId || "session"}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     function speakInstruction() {
@@ -960,6 +1060,7 @@
       document.getElementById("burn-timer").textContent = formatMMSS(burnRemainingSec);
     }
 
+    applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || "light");
     applyUiLanguage("fr");
     initGPS();
     restoreSessionIfAny();
