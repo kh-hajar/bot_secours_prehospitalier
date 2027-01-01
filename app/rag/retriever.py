@@ -94,6 +94,7 @@ def search_official_guidance(
                 collection_name=DOCS_COLLECTION,
                 query=vector,
                 query_filter=query_filter,
+                score_threshold=0.60,
                 limit=1,
                 with_payload=True,
             ).points

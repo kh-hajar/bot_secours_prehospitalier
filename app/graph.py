@@ -22,6 +22,7 @@ LLM_MODEL = os.getenv("OLLAMA_LLM_MODEL") or os.getenv("LLM_MODEL", "qwen2.5:7b-
 COLLECTION_NAME = os.getenv("QDRANT_COLLECTION", "fiches_reflexes")
 
 _QDRANT_CLIENT: QdrantClient | None = None
+_HTTP_CLIENT: httpx.Client | None = None
 
 
 def get_qdrant_client() -> QdrantClient:
@@ -29,6 +30,13 @@ def get_qdrant_client() -> QdrantClient:
     if _QDRANT_CLIENT is None:
         _QDRANT_CLIENT = QdrantClient(url=QDRANT_URL)
     return _QDRANT_CLIENT
+
+
+def get_http_client() -> httpx.Client:
+    global _HTTP_CLIENT
+    if _HTTP_CLIENT is None:
+        _HTTP_CLIENT = httpx.Client(timeout=20.0)
+    return _HTTP_CLIENT
 
 VALID_SCENARIOS = [
     "arret_cardiaque",
@@ -51,6 +59,18 @@ UI_MESSAGES = {
         "en": "Briefly describe what is happening.",
         "ar": "صف باختصار ما يحدث.",
         "darija": "وصف ليا باختصار شنو واقع.",
+    },
+    "triage_clarify": {
+        "fr": "Pour mieux vous orienter, précisez s'il y a d'autres signes : perte de connaissance, difficulté à parler/respirer, faiblesse d'un côté ou traumatisme ?",
+        "en": "To guide you better, are there other symptoms: loss of consciousness, trouble speaking/breathing, weakness on one side, or trauma?",
+        "ar": "لتوجيهك بشكل أفضل، هل هناك أعراض أخرى: فقدان الوعي، صعوبة في الكلام أو التنفس، ضعف في أحد الجانبين، أو صدمة؟",
+        "darija": "باش نوجهك مزيان، واش كاين شي علامات أخرى: فقدان الوعي، صعوبة فالهضرة ولا التنفس، فشل فشي جهة، ولا ضربة؟",
+    },
+    "triage_no_info": {
+        "fr": "Je n'ai pas de protocole spécifique pour cette situation. S'il s'agit d'une urgence vitale, choisissez l'un des 6 cas ci-dessous ou appelez le 141 / 15.",
+        "en": "I do not have a specific protocol for this situation. If it is an emergency, choose one of the 6 cases below or call 141 / 15.",
+        "ar": "ليس لدي بروتوكول محدد لهذه الحالة. إذا كانت حالة طارئة، اختر إحدى الحالات الست أدناه أو اتصل بـ 141 / 15.",
+        "darija": "ما عنديش بروتوكول خاص بهاد الحالة. إلا كانت حالة مستعجلة، ختار وحدة من الحالات الستة لتحت ولا عيّط لـ 141 / 15.",
     },
     "protocol_done": {
         "fr": "Protocole terminé pour cette séquence. Maintenez l'aide et restez en ligne avec le 141 ou le 15.",
@@ -106,20 +126,21 @@ def _normalize_display_lang(lang: str) -> str:
 
 
 def _call_ollama_json(prompt: str) -> dict[str, Any]:
-    with httpx.Client(timeout=45.0) as client:
-        resp = client.post(
-            f"{OLLAMA_URL}/api/generate",
-            json={
-                "model": LLM_MODEL,
-                "prompt": prompt,
-                "format": "json",
-                "stream": False,
-                "options": {"temperature": 0.0},
-            },
-        )
-        resp.raise_for_status()
-        raw_text = resp.json().get("response", "{}")
-        return json.loads(raw_text)
+    client = get_http_client()
+    resp = client.post(
+        f"{OLLAMA_URL}/api/generate",
+        json={
+            "model": LLM_MODEL,
+            "prompt": prompt,
+            "format": "json",
+            "stream": False,
+            "keep_alive": "15m",
+            "options": {"temperature": 0.0, "num_predict": 120},
+        },
+    )
+    resp.raise_for_status()
+    raw_text = resp.json().get("response", "{}")
+    return json.loads(raw_text)
 
 
 def language_node(state: SessionState) -> dict[str, Any]:
@@ -171,22 +192,7 @@ Réponds UNIQUEMENT avec un JSON valide :
         parsed = classify_scenario_fallback(msg)
         fallback_used = True
 
-    # Préserver la langue de la session si l'utilisateur clique sur un bouton rapide ("oui"/"non"/"repeter")
-    if parsed.reply_kind in {"oui", "non", "repeter"} and state.get("language"):
-        display_lang = _normalize_display_lang(state["language"])
-    else:
-        display_lang = _normalize_display_lang(parsed.detected_language)
-
-    if parsed.reply_kind == "changer_langue":
-        new_lang = _normalize_display_lang(parsed.target_language or display_lang)
-        return {
-            "language": new_lang,
-            "current_step": current_step,
-            "bilan": bilan,
-            "guardrail_notice": None,
-            "needs_reclassify": False,
-            "fallback_used": fallback_used,
-        }
+    display_lang = _normalize_display_lang(state.get("language") or parsed.detected_language)
 
     if parsed.scenario_id == "inconnu":
         # Tentative de recherche sémantique dans Qdrant (bge-m3) avant de demander une précision
@@ -208,15 +214,43 @@ Réponds UNIQUEMENT avec un JSON valide :
             logger.debug("Recherche sémantique Qdrant indisponible pour le triage initial")
 
     if parsed.scenario_id == "inconnu":
+        # Interroger d'abord le RAG sur la documentation officielle (Qdrant docs_officiels_secours)
+        doc_hit = search_official_guidance(
+            query=msg,
+            scenario_id=None,
+            lang=display_lang,
+            qdrant_client=get_qdrant_client(),
+        )
+        if doc_hit and doc_hit.get("text"):
+            return {
+                "language": display_lang,
+                "scenario_id": None,
+                "scenario_title": None,
+                "current_step": 1,
+                "current_bilan_field": None,
+                "instruction_short": f"{doc_hit['text']} ({doc_hit['source']})",
+                "check_question": UI_MESSAGES["ask_scenario"][display_lang],
+                "guardrail_notice": None,
+                "is_completed": False,
+                "needs_reclassify": False,
+                "fallback_used": fallback_used,
+            }
+
+        ambiguous_markers = (
+            "tete", "tête", "vertige", "tomb", "tombe", "malaise", "respire", "conscien",
+            "headache", "dizzy", "fell", "collapsed", "rassi", "doukha", "ta7", "sakhfan",
+            "صداع", "دوخة", "سقط", "أغمي", "يتنفس",
+        )
+        is_ambiguous = any(m in msg.lower() for m in ambiguous_markers)
         return {
             "language": display_lang,
             "scenario_id": None,
             "scenario_title": None,
             "current_step": 1,
             "current_bilan_field": None,
-            "instruction_short": UI_MESSAGES["ask_scenario"][display_lang],
-            "check_question": UI_MESSAGES["ask_describe"][display_lang],
-            "guardrail_notice": f"Message reçu (« {msg[:60]} ») : précisez le symptôme principal ou choisissez un des 6 cas ci-dessous.",
+            "instruction_short": UI_MESSAGES["triage_clarify"][display_lang] if is_ambiguous else UI_MESSAGES["triage_no_info"][display_lang],
+            "check_question": UI_MESSAGES["ask_scenario"][display_lang],
+            "guardrail_notice": None,
             "is_completed": False,
             "needs_reclassify": False,
             "fallback_used": fallback_used,
@@ -269,32 +303,25 @@ Réponds UNIQUEMENT avec un JSON valide :
 {{"reply_kind": "...", "detected_language": "...", "target_language": null, "extracted_value": "..."}}
 """
     fallback_used = False
-    try:
-        parsed = ReplyClassification.model_validate(_call_ollama_json(prompt))
-    except Exception:
-        logger.exception(
-            "Erreur lors de la classification de réponse via Ollama (modèle=%s) — fallback mots-clés",
-            LLM_MODEL,
+    norm_msg = msg.strip().lower()
+    if norm_msg in {"oui", "non", "repeter"}:
+        parsed = ReplyClassification(
+            reply_kind=norm_msg,
+            detected_language=state.get("language", "fr"),
+            extracted_value=norm_msg,
         )
-        parsed = classify_reply_fallback(msg)
-        fallback_used = True
-
-    # Préserver la langue de la session si l'utilisateur clique sur un bouton rapide ("oui"/"non"/"repeter")
-    if parsed.reply_kind in {"oui", "non", "repeter"} and state.get("language"):
-        display_lang = _normalize_display_lang(state["language"])
     else:
-        display_lang = _normalize_display_lang(parsed.detected_language)
+        try:
+            parsed = ReplyClassification.model_validate(_call_ollama_json(prompt))
+        except Exception:
+            logger.exception(
+                "Erreur lors de la classification de réponse via Ollama (modèle=%s) — fallback mots-clés",
+                LLM_MODEL,
+            )
+            parsed = classify_reply_fallback(msg)
+            fallback_used = True
 
-    if parsed.reply_kind == "changer_langue":
-        new_lang = _normalize_display_lang(parsed.target_language or display_lang)
-        return {
-            "language": new_lang,
-            "current_step": current_step,
-            "bilan": bilan,
-            "guardrail_notice": None,
-            "needs_reclassify": False,
-            "fallback_used": fallback_used,
-        }
+    display_lang = _normalize_display_lang(state.get("language") or parsed.detected_language)
 
     # Si l'utilisateur conteste le cas en cours ("non c'est pas une brûlure, c'est son cœur"),
     # on garde bilan/gps/session_id et on archive l'ancien scénario avant de reclassifier.

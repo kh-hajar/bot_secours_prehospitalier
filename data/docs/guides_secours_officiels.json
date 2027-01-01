@@ -71,6 +71,42 @@
         "ar": "أي ألم مفاجئ أو ضاغط في الصدر يجب تقييمه من طرف طبيب الطوارئ (141/15). أبقِ الشخص في راحة تامة (نصف جالس) ولا تعطه أي طعام أو شراب أو دواء دون إذن طبي.",
         "darija": "أي حريق مفاجئ فالصدر خاص يقيمو الطبيب ديال 141/15. خلي الشخص فوضعية راحة (نص جلسة)، ما تعطيه لا ما ياكل لا ما يشرب ولا حتى دوا بلا إذن الطبيب."
       }
+    },
+    {
+      "doc_id": "psc1_traumatisme_fracture",
+      "source": "PSC1 Protection Civile — Traumatisme / Fracture",
+      "scenario_id": "traumatisme_fracture",
+      "keywords": ["fracture", "casse", "cassé", "os", "entorse", "chute", "tombe", "tombé", "cheville", "bras", "jambe", "dos", "cou", "broken", "fall", "كسر", "سقوط", "طاح", "تهرس"],
+      "content": {
+        "fr": "En cas de suspicion de fracture ou de chute grave, ne déplacez pas la victime (sauf danger immédiat). Immobilisez le membre sans tenter de le remettre en place, appliquez du froid (linge entre la glace et la peau) et appelez le 141 ou le 15.",
+        "en": "If a fracture or serious fall is suspected, do not move the victim unless there is immediate danger. Immobilize the limb without trying to realign it, apply a cold pack wrapped in cloth, and call 141 or 15.",
+        "ar": "عند الاشتباه في كسر أو سقوط خطير، لا تحرك المصاب إلا عند وجود خطر فوري. ثبّت الطرف دون محاولة إرجاعه لمكانه، ضع كمادة باردة ملفوفة بقماش، واتصل بـ 141 أو 15.",
+        "darija": "إلا شكيتي فكسر ولا طيحة قاصحة، ما تحركش المصاب إلا إلا كان شي خطر قريب. ثبّت اليد ولا الرجل بلا ما تحاول تقادها، دير الثلج فثوب وعيّط لـ 141 ولا 15."
+      }
+    },
+    {
+      "doc_id": "psc1_convulsion_epilepsie",
+      "source": "PSC1 / Croix-Rouge — Convulsions / Crise d'épilepsie",
+      "scenario_id": "convulsion",
+      "keywords": ["convulsion", "epilepsie", "épilepsie", "tremble", "crise", "spasme", "seizure", "تشنج", "صرع", "كيترعد"],
+      "content": {
+        "fr": "Pendant une crise convulsive, ne retenez pas les mouvements et ne mettez rien dans la bouche. Éloignez les objets dangereux, protégez la tête avec un vêtement plié, chronométrez la crise et placez en PLS dès que les secousses s'arrêtent. Appelez le 141/15.",
+        "en": "During a seizure, do not restrain movements or put anything in the mouth. Clear nearby objects, cushion the head, time the seizure, place in recovery position once jerking stops, and call 141/15.",
+        "ar": "أثناء نوبة التشنج، لا تقيد حركة المصاب ولا تضع أي شيء في فمه. أبعد الأجسام الخطرة، احمِ الرأس، احسب مدة النوبة، ضعه في وضعية الإفاقة بعد توقف التشنج، واتصل بـ 141/15.",
+        "darija": "وقت النوبة، ما تشدّوش وما تحط والو ففمو. بعّد الحوايج اللي يضروه، حمي راسو، حسب الوقت، وملي يوقف حطو فوضعية الأمان وعيّط لـ 141/15."
+      }
+    },
+    {
+      "doc_id": "croix_rouge_intoxication",
+      "source": "Croix-Rouge / Centre Antipoison — Intoxication",
+      "scenario_id": "intoxication",
+      "keywords": ["poison", "intoxication", "javel", "medicament", "médicament", "avale", "avalé", "toxique", "gaz", "monoxyde", "تسمم", "دواء", "جافيل", "غاز"],
+      "content": {
+        "fr": "En cas d'intoxication (produit ménager, médicament, gaz), ne faites pas vomir et ne donnez rien à boire. Aérez la pièce si gaz, gardez l'emballage du produit et appelez immédiatement le 141 ou le centre antipoison.",
+        "en": "In case of poisoning (chemical, medication, gas), do not induce vomiting and give nothing to drink. Ventilate if gas is suspected, keep the container, and call 141 or poison control immediately.",
+        "ar": "في حالة التسمم (مواد تنظيف، أدوية، غاز)، لا تجبر المصاب على القيء ولا تعطه أي شراب. هوِّ المكان إذا كان غازاً، احتفظ بعلبة المادة واتصل فوراً بـ 141.",
+        "darija": "إلا كان تسمم (جافيل، دوا، غاز)، ما تخليهش يتقيأ وما تعطيه ما يشرب. حل الشراجم إلا كان الغاز، احتفظ بالقرعة وعيّط دابا لـ 141."
+      }
     }
   ]
 }

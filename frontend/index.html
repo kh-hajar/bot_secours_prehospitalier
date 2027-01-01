@@ -3,91 +3,183 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Secours Pré-Hospitalier — Assistance Urgence</title>
+  <title>SecoursIA — Assistant d'Urgence Pré-Hospitalier</title>
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
   <link rel="apple-touch-icon" href="/icons/icon.svg" />
   <meta name="theme-color" content="#dc2626" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     :root {
-      --bg: #f1f5f9;
+      --bg: #f4f7fb;
+      --bg-accent: radial-gradient(circle at 15% 15%, rgba(37, 99, 235, 0.08), transparent 45%),
+                   radial-gradient(circle at 85% 80%, rgba(220, 38, 38, 0.07), transparent 45%);
       --card: #ffffff;
       --surface: #f8fafc;
       --border: #e2e8f0;
       --text: #0f172a;
-      --muted: #475569;
+      --muted: #64748b;
       --red: #dc2626;
       --red-dark: #b91c1c;
       --blue: #2563eb;
+      --blue-soft: rgba(37, 99, 235, 0.1);
       --green: #16a34a;
       --amber: #d97706;
-      --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      --shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.08);
+      --shadow-hover: 0 16px 34px -12px rgba(37, 99, 235, 0.22);
       --question-color: #1d4ed8;
-      --notice-bg: #fef3c7;
+      --notice-bg: #fffbeb;
       --notice-text: #92400e;
     }
     body.dark {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --surface: #0f172a;
-      --border: #334155;
+      --bg: #0b1120;
+      --bg-accent: radial-gradient(circle at 15% 15%, rgba(37, 99, 235, 0.14), transparent 45%),
+                   radial-gradient(circle at 85% 80%, rgba(220, 38, 38, 0.12), transparent 45%);
+      --card: #111827;
+      --surface: #1e293b;
+      --border: #283548;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+      --blue-soft: rgba(59, 130, 246, 0.16);
+      --shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.45);
+      --shadow-hover: 0 16px 34px -12px rgba(59, 130, 246, 0.3);
       --question-color: #93c5fd;
-      --notice-bg: rgba(217, 119, 6, 0.2);
+      --notice-bg: rgba(217, 119, 6, 0.16);
       --notice-text: #fde68a;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image: var(--bg-accent);
+      background-attachment: fixed;
       color: var(--text);
-      line-height: 1.5;
-      transition: background 0.2s ease, color 0.2s ease;
+      line-height: 1.55;
+      min-height: 100vh;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
+
+    /* Bandeau d'urgence permanent */
     .emergency-bar {
       position: sticky;
       top: 0;
       z-index: 50;
-      background: var(--red);
-      box-shadow: 0 2px 10px rgba(185, 28, 28, 0.25);
-      padding: 10px 14px;
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+      box-shadow: 0 4px 18px rgba(185, 28, 28, 0.28);
+      padding: 10px 16px;
     }
     .emergency-buttons {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      max-width: 860px;
+      gap: 10px;
+      max-width: 880px;
       margin: 0 auto;
     }
     .btn-call {
-      display: block;
-      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
       background: #ffffff;
-      color: var(--red-dark);
+      color: #991b1b;
       font-weight: 800;
       text-decoration: none;
-      padding: 10px 6px;
-      border-radius: 10px;
-      font-size: 0.95rem;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+      padding: 10px 8px;
+      border-radius: 12px;
+      font-size: 0.94rem;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+      transition: transform 0.15s ease;
     }
+    .btn-call:hover { transform: translateY(-1px); }
     .speaker-tip {
       text-align: center;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       margin-top: 6px;
-      color: #ffffff;
+      color: #fee2e2;
       font-weight: 600;
+      letter-spacing: 0.01em;
     }
+
     .container {
-      max-width: 860px;
+      max-width: 880px;
       margin: 0 auto;
-      padding: 16px;
+      padding: 18px 16px 40px;
       display: grid;
-      gap: 16px;
+      gap: 18px;
     }
+
+    /* Écran d'accueil centré : Choix de la langue */
+    .lang-gate-wrap {
+      min-height: calc(100vh - 130px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lang-gate {
+      width: 100%;
+      max-width: 620px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 36px 26px;
+      box-shadow: var(--shadow);
+      text-align: center;
+      animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .brand-logo {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      box-shadow: 0 10px 24px rgba(220, 38, 38, 0.25);
+      margin-bottom: 14px;
+    }
+    .lang-gate h1 {
+      margin: 0 0 6px 0;
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .lang-gate p {
+      margin: 0 0 24px 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .lang-cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 480px) {
+      .lang-cards { grid-template-columns: 1fr; }
+    }
+    .lang-card-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 14px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .lang-card-btn:hover {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Barre d'outils */
     .toolbar {
       display: flex;
       justify-content: space-between;
@@ -97,18 +189,47 @@
     }
     .toolbar-group {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
       flex-wrap: wrap;
     }
+    .pill-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover { border-color: var(--blue); }
+    .pill-btn.active {
+      background: var(--blue);
+      color: #ffffff;
+      border-color: var(--blue);
+    }
+    .btn-reset-main {
+      background: var(--red);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+    }
+    .btn-reset-main:hover { background: var(--red-dark); }
+
+    /* Cartes principales */
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px;
+      border-radius: 20px;
+      padding: 20px;
       box-shadow: var(--shadow);
+      animation: fadeUp 0.35s ease;
     }
-    h2 { margin: 0 0 10px 0; font-size: 1.05rem; }
+    h2 { margin: 0 0 10px 0; font-size: 1.05rem; font-weight: 700; }
     .top-row {
       display: flex;
       flex-wrap: wrap;
@@ -116,28 +237,105 @@
       align-items: center;
       justify-content: space-between;
     }
-    .badge {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 10px;
-      font-family: monospace;
-      font-size: 0.85rem;
-      color: var(--muted);
+    .step-box {
+      border-top: 5px solid var(--blue);
     }
-    .lang-select {
-      background: var(--card);
+    .step-badge {
+      display: inline-block;
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-weight: 800;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+    }
+    .fallback-pill {
+      display: inline-block;
+      background: var(--notice-bg);
+      border: 1px solid var(--amber);
+      color: var(--notice-text);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+    .instruction {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin: 16px 0 8px 0;
+      letter-spacing: -0.01em;
+    }
+    .question {
+      font-size: 1.08rem;
+      color: var(--question-color);
+      font-weight: 600;
+      margin-top: 6px;
+    }
+    .notice {
+      background: var(--notice-bg);
+      border-left: 4px solid var(--amber);
+      color: var(--notice-text);
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-top: 12px;
+      font-size: 0.94rem;
+      font-weight: 500;
+    }
+
+    .scenario-presets {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .preset-btn {
+      background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 12px;
+      padding: 13px 12px;
+      border-radius: 14px;
       font-size: 0.92rem;
-      font-weight: 600;
+      font-weight: 700;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+    .preset-btn:hover {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      transform: translateY(-2px);
+    }
+
+    .quick-actions {
+      display: flex;
+      gap: 10px;
+      margin: 16px 0;
+      flex-wrap: wrap;
+    }
+    button {
       cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 18px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: white;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-yes { background: var(--green); flex: 1; min-width: 110px; }
+    .btn-no { background: var(--red); flex: 1; min-width: 110px; }
+    .btn-repeat { background: #64748b; }
+    .btn-send { background: var(--blue); padding: 13px 20px; }
+    .btn-copy { background: var(--blue); font-size: 0.86rem; padding: 9px 14px; border-radius: 10px; }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
     }
     input[type="text"] {
       width: 100%;
-      padding: 13px 14px;
+      padding: 13px 15px;
       border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--surface);
@@ -148,127 +346,13 @@
       outline: 2px solid var(--blue);
       border-color: transparent;
     }
-    .step-box {
-      border-top: 5px solid var(--blue);
-    }
-    .step-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .step-badge {
-      display: inline-block;
-      background: var(--blue);
-      color: white;
-      font-weight: 700;
-      padding: 5px 14px;
-      border-radius: 999px;
-      font-size: 0.88rem;
-    }
-    .fallback-pill {
-      display: inline-block;
-      background: var(--notice-bg);
-      border: 1px solid var(--amber);
-      color: var(--notice-text);
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      margin-left: 6px;
-    }
-    .instruction {
-      font-size: 1.32rem;
-      font-weight: 700;
-      margin: 14px 0 8px 0;
-    }
-    .question {
-      font-size: 1.08rem;
-      color: var(--question-color);
-      font-weight: 600;
-      margin-top: 8px;
-    }
-    .notice {
-      background: var(--notice-bg);
-      border: 1px solid var(--amber);
-      color: var(--notice-text);
-      padding: 12px 14px;
-      border-radius: 12px;
-      margin-top: 12px;
-      font-size: 0.95rem;
-      font-weight: 500;
-    }
-    .scenario-presets {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 8px;
-      margin: 14px 0;
-    }
-    .preset-btn {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 11px 10px;
-      border-radius: 12px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      text-align: center;
-      transition: transform 0.1s ease, border-color 0.15s ease;
-    }
-    .preset-btn:hover {
-      border-color: var(--blue);
-      transform: translateY(-1px);
-    }
-    .quick-actions {
-      display: flex;
-      gap: 10px;
-      margin: 14px 0;
-      flex-wrap: wrap;
-    }
-    button {
-      cursor: pointer;
-      border: none;
-      border-radius: 12px;
-      padding: 13px 18px;
-      font-size: 0.98rem;
-      font-weight: 700;
-      color: white;
-    }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-yes { background: var(--green); flex: 1; min-width: 110px; }
-    .btn-no { background: var(--red); flex: 1; min-width: 110px; }
-    .btn-repeat { background: #64748b; }
-    .btn-speak {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      font-size: 0.88rem;
-      padding: 9px 13px;
-    }
-    .btn-send { background: var(--blue); }
-    .btn-reset-main {
-      background: var(--red);
-      color: #ffffff;
-      font-size: 0.9rem;
-      padding: 9px 14px;
-      border-radius: 10px;
-    }
-    .btn-copy {
-      background: var(--blue);
-      font-size: 0.88rem;
-      padding: 9px 14px;
-    }
-    .input-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 10px;
-    }
+
+    /* Outils contextuels */
     .tool-box {
       border: 2px solid var(--amber);
       background: var(--surface);
-      border-radius: 12px;
-      padding: 12px 14px;
+      border-radius: 14px;
+      padding: 14px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -290,35 +374,76 @@
     }
     .timer-display {
       font-family: monospace;
-      font-size: 1.35rem;
+      font-size: 1.4rem;
       font-weight: 800;
       color: var(--amber);
+    }
+
+    /* Rapport médical 141 */
+    .report-card {
+      border-top: 5px solid var(--green);
+    }
+    .report-header-print {
+      display: none;
     }
     .summary-pre {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
+      border-radius: 14px;
+      padding: 16px;
       white-space: pre-wrap;
       font-family: inherit;
-      font-size: 0.95rem;
-      margin: 10px 0 0 0;
+      font-size: 0.96rem;
+      margin: 12px 0 0 0;
       color: var(--text);
+      line-height: 1.6;
     }
-    .bilan-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 8px;
-      margin-top: 10px;
+    .badge {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-family: monospace;
+      font-size: 0.84rem;
+      color: var(--muted);
     }
-    .bilan-item {
+    .timeline-item {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 9px 11px;
+      padding: 8px 12px;
+      margin-bottom: 6px;
+      font-size: 0.92rem;
     }
-    .bilan-key { font-size: 0.78rem; color: var(--muted); }
-    .bilan-val { font-weight: 700; font-size: 0.92rem; word-break: break-word; }
+
+    /* Mode impression / Export PDF propre (uniquement le rapport médical avec logo) */
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; }
+      .emergency-bar, .toolbar, #step-card, #cpr-tool, #burn-tool, #location-card, .no-print {
+        display: none !important;
+      }
+      .container { max-width: 100%; padding: 0; }
+      .card { border: none !important; box-shadow: none !important; padding: 0 !important; }
+      .report-header-print {
+        display: flex !important;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 8px;
+        border-bottom: 2px solid #dc2626;
+        padding-bottom: 16px;
+        margin-bottom: 22px;
+      }
+      .report-header-print img { width: 56px; height: 56px; }
+      .summary-pre {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #000000 !important;
+        padding: 20px !important;
+        font-size: 1.05rem !important;
+        line-height: 1.8 !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -335,121 +460,144 @@
 
   <main class="container">
 
-    <!-- Barre d'outils claire : Boutons de langue + Thème + Réinitialisation visible -->
-    <div class="toolbar">
-      <div class="toolbar-group">
-        <button class="btn-speak" type="button" onclick="selectLanguage('fr')">🇫🇷 Français</button>
-        <button class="btn-speak" type="button" onclick="selectLanguage('en')">🇬🇧 English</button>
-        <button class="btn-speak" type="button" onclick="selectLanguage('ar')">🇲🇦 العربية</button>
-        <button class="btn-speak" type="button" onclick="selectLanguage('darija')">🇲🇦 الدارجة</button>
-        <button id="theme-btn" class="btn-speak" type="button" onclick="toggleTheme()">🌙 Mode sombre</button>
-      </div>
-      <button id="reset-btn" class="btn-reset-main" type="button" onclick="resetSession()">🔄 Nouvelle urgence</button>
+    <!-- ÉCRAN 1 : Choix de la langue centré -->
+    <div id="lang-gate-wrap" class="lang-gate-wrap">
+      <section class="lang-gate">
+        <img class="brand-logo" src="/icons/icon.svg" alt="SecoursIA" />
+        <h1>SecoursIA</h1>
+        <p>Choisissez votre langue · Choose your language · اختر لغتك</p>
+        <div class="lang-cards">
+          <button class="lang-card-btn" type="button" onclick="chooseInitialLanguage('fr')">🇫🇷 Français</button>
+          <button class="lang-card-btn" type="button" onclick="chooseInitialLanguage('en')">🇬🇧 English</button>
+          <button class="lang-card-btn" type="button" onclick="chooseInitialLanguage('ar')">🇲🇦 العربية</button>
+          <button class="lang-card-btn" type="button" onclick="chooseInitialLanguage('darija')">🇲🇦 الدارجة</button>
+        </div>
+      </section>
     </div>
 
-    <!-- Guidage étape par étape -->
-    <section class="card step-box">
-      <div class="step-header">
-        <div>
-          <span id="step-badge" class="step-badge">Prêt — Décrivez l'urgence</span>
-          <span id="fallback-pill" class="fallback-pill" style="display:none;">Mode secours local</span>
+    <!-- ÉCRAN 2 : Application principale -->
+    <div id="app-content" style="display:none; gap:18px;">
+
+      <!-- Barre d'outils -->
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <button id="lang-pill-fr" class="pill-btn" type="button" onclick="selectLanguage('fr')">FR</button>
+          <button id="lang-pill-en" class="pill-btn" type="button" onclick="selectLanguage('en')">EN</button>
+          <button id="lang-pill-ar" class="pill-btn" type="button" onclick="selectLanguage('ar')">العربية</button>
+          <button id="lang-pill-darija" class="pill-btn" type="button" onclick="selectLanguage('darija')">الدارجة</button>
+          <button id="theme-btn" class="pill-btn" type="button" onclick="toggleTheme()">🌙</button>
         </div>
-        <button id="speak-btn" class="btn-speak" type="button" onclick="speakInstruction()">🔊 Lire à voix haute</button>
+        <button id="reset-btn" class="btn-reset-main" type="button" onclick="resetSession()">🔄 Nouvelle urgence</button>
       </div>
 
-      <div id="guardrail-box" class="notice" style="display:none;"></div>
-
-      <div id="instruction-text" class="instruction">
-        Choisissez une urgence ci-dessous ou décrivez la situation.
-      </div>
-      <div id="question-text" class="question"></div>
-
-      <!-- Boutons rapides de démarrage (affichés avant qu'un scénario soit choisi) -->
-      <div id="scenario-presets" class="scenario-presets">
-        <button class="preset-btn" type="button" onclick="sendMessage('arrêt cardiaque, il ne respire pas')">❤️ Arrêt cardiaque</button>
-        <button class="preset-btn" type="button" onclick="sendMessage('saignement abondant')">🩸 Hémorragie</button>
-        <button class="preset-btn" type="button" onclick="sendMessage('il s\'étouffe')">😮‍💨 Étouffement</button>
-        <button class="preset-btn" type="button" onclick="sendMessage('personne inconsciente qui respire')">😵 Inconscience (PLS)</button>
-        <button class="preset-btn" type="button" onclick="sendMessage('brûlure grave')">🔥 Brûlure grave</button>
-        <button class="preset-btn" type="button" onclick="sendMessage('douleur à la poitrine')">💔 Douleur poitrine</button>
-      </div>
-
-      <div id="quick-buttons" class="quick-actions" style="display:none;">
-        <button id="btn-yes" class="btn-yes" type="button" onclick="sendMessage('oui')">✅ Oui</button>
-        <button id="btn-no" class="btn-no" type="button" onclick="sendMessage('non')">❌ Non</button>
-        <button id="btn-repeat" class="btn-repeat" type="button" onclick="sendMessage('repeter')">🔁 Répéter</button>
-      </div>
-
-      <form class="input-row" onsubmit="handleFormSubmit(event)">
-        <input id="msg-input" type="text" placeholder="Écrivez ici (FR, EN, العربية, Darija / Arabizi)..." required />
-        <button id="send-btn" class="btn-send" type="submit">Envoyer</button>
-      </form>
-    </section>
-
-    <!-- Métronome RCP (affiché uniquement sur arret_cardiaque) -->
-    <section id="cpr-tool" class="card" style="display:none;">
-      <div class="tool-box">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <span id="cpr-dot" class="pulse-dot"></span>
+      <!-- Carte principale de guidage -->
+      <section id="step-card" class="card step-box">
+        <div class="top-row">
           <div>
-            <strong id="cpr-title">Métronome RCP (110 bpm)</strong>
-            <div style="font-size:0.84rem; color:var(--muted);" id="cpr-sub">Suivez le rythme pour les compressions thoraciques</div>
+            <span id="step-badge" class="step-badge">Prêt — Décrivez l'urgence</span>
+            <span id="fallback-pill" class="fallback-pill" style="display:none;">Mode secours local</span>
+          </div>
+          <button id="speak-btn" class="pill-btn" type="button" onclick="speakInstruction()">🔊 Lire</button>
+        </div>
+
+        <div id="guardrail-box" class="notice" style="display:none;"></div>
+
+        <div id="instruction-text" class="instruction">
+          Choisissez une urgence ci-dessous ou décrivez la situation.
+        </div>
+        <div id="question-text" class="question"></div>
+
+        <div id="scenario-presets" class="scenario-presets">
+          <button id="preset-cardiac" class="preset-btn" type="button" onclick="sendMessage('arrêt cardiaque, il ne respire pas')">❤️ Arrêt cardiaque</button>
+          <button id="preset-bleeding" class="preset-btn" type="button" onclick="sendMessage('saignement abondant')">🩸 Hémorragie</button>
+          <button id="preset-choking" class="preset-btn" type="button" onclick="sendMessage('il s\'étouffe')">😮‍💨 Étouffement</button>
+          <button id="preset-pls" class="preset-btn" type="button" onclick="sendMessage('personne inconsciente qui respire')">😵 Inconscience (PLS)</button>
+          <button id="preset-burn" class="preset-btn" type="button" onclick="sendMessage('brûlure grave')">🔥 Brûlure grave</button>
+          <button id="preset-chest" class="preset-btn" type="button" onclick="sendMessage('douleur à la poitrine')">💔 Douleur poitrine</button>
+        </div>
+
+        <div id="quick-buttons" class="quick-actions" style="display:none;">
+          <button id="btn-yes" class="btn-yes" type="button" onclick="sendMessage('oui')">✅ Oui</button>
+          <button id="btn-no" class="btn-no" type="button" onclick="sendMessage('non')">❌ Non</button>
+          <button id="btn-repeat" class="btn-repeat" type="button" onclick="sendMessage('repeter')">🔁 Répéter</button>
+        </div>
+
+        <form class="input-row" onsubmit="handleFormSubmit(event)">
+          <input id="msg-input" type="text" placeholder="Écrivez ici..." required />
+          <button id="send-btn" class="btn-send" type="submit">Envoyer</button>
+        </form>
+      </section>
+
+      <!-- Métronome RCP -->
+      <section id="cpr-tool" class="card" style="display:none;">
+        <div class="tool-box">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span id="cpr-dot" class="pulse-dot"></span>
+            <div>
+              <strong id="cpr-title">Métronome RCP (110 bpm)</strong>
+              <div style="font-size:0.84rem; color:var(--muted);" id="cpr-sub">Suivez le rythme pour les compressions thoraciques</div>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span id="cpr-timer" class="timer-display">00:00</span>
+            <button id="cpr-toggle-btn" class="btn-yes" style="flex:0;" type="button" onclick="toggleCprMetronome()">Démarrer</button>
           </div>
         </div>
-        <div style="display:flex; align-items:center; gap:10px;">
-          <span id="cpr-timer" class="timer-display">00:00</span>
-          <button id="cpr-toggle-btn" class="btn-yes" style="flex:0;" type="button" onclick="toggleCprMetronome()">Démarrer</button>
+      </section>
+
+      <!-- Minuteur brûlure -->
+      <section id="burn-tool" class="card" style="display:none;">
+        <div class="tool-box">
+          <div>
+            <strong id="burn-title">Minuteur refroidissement brûlure (15 min)</strong>
+            <div style="font-size:0.84rem; color:var(--muted);" id="burn-sub">Eau tempérée en continu, sans glace</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span id="burn-timer" class="timer-display">15:00</span>
+            <button id="burn-toggle-btn" class="btn-yes" style="flex:0;" type="button" onclick="toggleBurnTimer()">Démarrer</button>
+            <button id="burn-reset-btn" class="btn-repeat" type="button" onclick="resetBurnTimer()">↺</button>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- Minuteur brûlure (affiché uniquement sur brulure_grave) -->
-    <section id="burn-tool" class="card" style="display:none;">
-      <div class="tool-box">
-        <div>
-          <strong id="burn-title">Minuteur refroidissement brûlure (15 min)</strong>
-          <div style="font-size:0.84rem; color:var(--muted);" id="burn-sub">Eau tempérée en continu, sans glace</div>
+      <!-- Écran de clôture (chronologie + surveillance) -->
+      <section id="completion-card" class="card report-card" style="display:none;">
+        <h2 id="completion-title" style="color:var(--green);">✅ Protocole terminé — Surveillance & Chronologie</h2>
+        <div id="completion-timeline" style="margin-bottom:12px;"></div>
+        <ul id="completion-tips" style="margin:0; padding-left:20px;"></ul>
+      </section>
+
+      <!-- Localisation -->
+      <section id="location-card" class="card">
+        <div class="top-row">
+          <h2 id="loc-title">📍 Localisation à dicter au régulateur</h2>
+          <span id="gps-status" class="badge">Recherche GPS...</span>
         </div>
-        <div style="display:flex; align-items:center; gap:10px;">
-          <span id="burn-timer" class="timer-display">15:00</span>
-          <button id="burn-toggle-btn" class="btn-yes" style="flex:0;" type="button" onclick="toggleBurnTimer()">Démarrer</button>
-          <button id="burn-reset-btn" class="btn-repeat" type="button" onclick="resetBurnTimer()">↺</button>
+        <div style="margin-top: 10px;">
+          <input id="landmark-input" type="text" placeholder="Repère visuel proche (ex: devant la gare, café, pharmacie...)" />
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- Écran de clôture (affiché quand is_completed = true) -->
-    <section id="completion-card" class="card" style="display:none; border: 2px solid var(--green);">
-      <h2 id="completion-title" style="color:var(--green);">✅ Protocole terminé — Surveillance & Chronologie</h2>
-      <div id="completion-timeline" style="margin-bottom:12px;"></div>
-      <ul id="completion-tips" style="margin:0; padding-left:20px;"></ul>
-    </section>
-
-    <!-- Géolocalisation GPS + Repère -->
-    <section class="card">
-      <div class="top-row">
-        <h2 id="loc-title">📍 Localisation à dicter au régulateur</h2>
-        <span id="gps-status" class="badge">Recherche GPS...</span>
-      </div>
-      <div style="margin-top: 10px;">
-        <input id="landmark-input" type="text" placeholder="Repère visuel proche (ex: devant la gare, café, pharmacie...)" />
-      </div>
-    </section>
-
-    <!-- Bilan Secouriste en direct + résumé copiable -->
-    <section class="card">
-      <div class="top-row">
-        <h2 id="bilan-title">📋 Bilan Secouriste (à lire au médecin du 141)</h2>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button id="copy-bilan-btn" class="btn-copy" type="button" onclick="copySummary()">📋 Copier le bilan</button>
-          <button id="export-json-btn" class="btn-speak" type="button" onclick="exportBilanJson()">⬇️ JSON</button>
-          <button id="print-bilan-btn" class="btn-speak" type="button" onclick="window.print()">🖨️ PDF</button>
+      <!-- Rapport Secouriste 141 (propre, sans IDs techniques) -->
+      <section id="bilan-card" class="card report-card">
+        <div class="report-header-print">
+          <img src="/icons/icon.svg" alt="SecoursIA" />
+          <div>
+            <h2 style="margin:0; color:#dc2626;">Rapport d'Intervention Pré-Hospitalier — SecoursIA</h2>
+            <div id="print-date" style="font-size:0.85rem; color:#475569;"></div>
+          </div>
         </div>
-      </div>
-      <pre id="bilan-summary" class="summary-pre">En attente du premier message.</pre>
-      <div id="bilan-container" class="bilan-grid"></div>
-    </section>
+        <div class="top-row">
+          <h2 id="bilan-title">📋 Rapport Secouriste (à lire au médecin du 141)</h2>
+          <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="copy-bilan-btn" class="btn-copy" type="button" onclick="copySummary()">📋 Copier</button>
+            <button id="print-bilan-btn" class="pill-btn" type="button" onclick="printMedicalReport()">🖨️ PDF</button>
+          </div>
+        </div>
+        <pre id="bilan-summary" class="summary-pre">En attente du premier message.</pre>
+      </section>
 
+    </div>
   </main>
 
   <script>
@@ -459,6 +607,7 @@
     let activeLang = "fr";
     let currentScenarioId = null;
     let lastSummaryText = "";
+    let lastCompletionDetails = null;
     let gpsCoords = { latitude: null, longitude: null, accuracy_m: null, landmark: "" };
 
     let cprInterval = null;
@@ -479,18 +628,16 @@
         doneSuffix: "Séquence terminée",
         stepWord: "Étape",
         fallbackPill: "Mode secours local",
-        speak: "🔊 Lire à voix haute",
+        speak: "🔊 Lire",
         reset: "🔄 Nouvelle urgence",
         welcome: "Choisissez une urgence ci-dessous ou décrivez la situation.",
         yes: "✅ Oui", no: "❌ Non", repeat: "🔁 Répéter",
-        msgPlaceholder: "Écrivez ici (FR, EN, العربية, Darija / Arabizi)...",
+        msgPlaceholder: "Décrivez la situation...",
         send: "Envoyer",
-        bilanTitle: "📋 Bilan Secouriste (à lire au médecin du 141)",
-        copyBtn: "📋 Copier le bilan",
+        bilanTitle: "📋 Rapport Secouriste (141 / 15)",
+        copyBtn: "📋 Copier",
         copiedBtn: "✅ Copié !",
         waiting: "En attente du premier message.",
-        previousScenarios: "Scénarios précédents",
-        events: "Horodatage",
         cprTitle: "Métronome RCP (110 bpm)",
         cprSub: "Suivez le rythme pour les compressions thoraciques",
         burnTitle: "Minuteur refroidissement brûlure (15 min)",
@@ -500,8 +647,12 @@
         gpsPending: "Recherche GPS...",
         gpsUnavailable: "GPS non disponible — indiquez un repère",
         gpsDenied: "GPS refusé — saisissez un repère ci-dessous",
-        darkBtn: "🌙 Mode sombre",
-        lightBtn: "☀️ Mode clair",
+        presetCardiac: "❤️ Arrêt cardiaque",
+        presetBleeding: "🩸 Hémorragie",
+        presetChoking: "😮‍💨 Étouffement",
+        presetPls: "😵 Inconscience (PLS)",
+        presetBurn: "🔥 Brûlure grave",
+        presetChest: "💔 Douleur poitrine",
       },
       en: {
         samu: "141 SAMU", fire: "15 Fire Dept", mobile: "112 Mobile",
@@ -512,18 +663,16 @@
         doneSuffix: "Sequence completed",
         stepWord: "Step",
         fallbackPill: "Local fallback mode",
-        speak: "🔊 Read aloud",
+        speak: "🔊 Read",
         reset: "🔄 New emergency",
         welcome: "Choose an emergency below or describe the situation.",
         yes: "✅ Yes", no: "❌ No", repeat: "🔁 Repeat",
-        msgPlaceholder: "Type here (FR, EN, العربية, Darija / Arabizi)...",
+        msgPlaceholder: "Describe the emergency...",
         send: "Send",
-        bilanTitle: "📋 First-Aid Summary (to read to 141 doctor)",
-        copyBtn: "📋 Copy summary",
+        bilanTitle: "📋 First-Aid Report (141 / 15)",
+        copyBtn: "📋 Copy",
         copiedBtn: "✅ Copied!",
         waiting: "Waiting for the first message.",
-        previousScenarios: "Previous scenarios",
-        events: "Timestamps",
         cprTitle: "CPR Metronome (110 bpm)",
         cprSub: "Follow the rhythm for chest compressions",
         burnTitle: "Burn cooling timer (15 min)",
@@ -533,8 +682,12 @@
         gpsPending: "Getting GPS...",
         gpsUnavailable: "GPS unavailable — enter a landmark",
         gpsDenied: "GPS denied — enter a landmark below",
-        darkBtn: "🌙 Dark mode",
-        lightBtn: "☀️ Light mode",
+        presetCardiac: "❤️ Cardiac arrest",
+        presetBleeding: "🩸 Heavy bleeding",
+        presetChoking: "😮‍💨 Choking",
+        presetPls: "😵 Unconscious (PLS)",
+        presetBurn: "🔥 Severe burn",
+        presetChest: "💔 Chest pain",
       },
       ar: {
         samu: "141 الإسعاف", fire: "15 الوقاية المدنية", mobile: "112 طوارئ",
@@ -545,18 +698,16 @@
         doneSuffix: "انتهت الخطوات",
         stepWord: "الخطوة",
         fallbackPill: "وضع الاحتياط المحلي",
-        speak: "🔊 قراءة بصوت عالٍ",
+        speak: "🔊 قراءة",
         reset: "🔄 حالة جديدة",
         welcome: "اختر حالة طارئة أدناه أو صف ما يحدث.",
         yes: "✅ نعم", no: "❌ لا", repeat: "🔁 إعادة",
-        msgPlaceholder: "اكتب هنا (فرنسية، إنجليزية، عربية أو دارجة)...",
+        msgPlaceholder: "صف الحالة الطارئة...",
         send: "إرسال",
-        bilanTitle: "📋 ملخص الإسعاف (لقراءته لطبيب 141)",
-        copyBtn: "📋 نسخ الملخص",
+        bilanTitle: "📋 تقرير الإسعاف (141 / 15)",
+        copyBtn: "📋 نسخ",
         copiedBtn: "✅ تم النسخ!",
         waiting: "في انتظار الرسالة الأولى.",
-        previousScenarios: "الحالات السابقة",
-        events: "التوقيت",
         cprTitle: "مقياس إيقاع الإنعاش (110/دقيقة)",
         cprSub: "اتبع الإيقاع أثناء الضغطات الصدرية",
         burnTitle: "مؤقت تبريد الحرق (15 دقيقة)",
@@ -566,8 +717,12 @@
         gpsPending: "جارٍ تحديد الموقع...",
         gpsUnavailable: "GPS غير متاح — اكتب علامة قريبة",
         gpsDenied: "تم رفض GPS — اكتب علامة قريبة أدناه",
-        darkBtn: "🌙 الوضع الليلي",
-        lightBtn: "☀️ الوضع النهاري",
+        presetCardiac: "❤️ توقف القلب",
+        presetBleeding: "🩸 نزيف حاد",
+        presetChoking: "😮‍💨 اختناق",
+        presetPls: "😵 فقدان الوعي",
+        presetBurn: "🔥 حرق خطير",
+        presetChest: "💔 ألم في الصدر",
       },
       darija: {
         samu: "141 الإسعاف", fire: "15 البومبية", mobile: "112 طوارئ",
@@ -578,18 +733,16 @@
         doneSuffix: "سالاو الخطوات",
         stepWord: "المرحلة",
         fallbackPill: "الوضع المحلي",
-        speak: "🔊 قرا بصوت عالي",
+        speak: "🔊 قرا",
         reset: "🔄 حالة جديدة",
         welcome: "ختار الحالة لتحت ولا وصف ليا شنو واقع.",
         yes: "✅ إيه", no: "❌ لا", repeat: "🔁 عاود",
-        msgPlaceholder: "كتب هنا (فرنسية، إنجليزية، عربية ولا دارجة)...",
+        msgPlaceholder: "وصف ليا شنو واقع...",
         send: "صيفط",
-        bilanTitle: "📋 ملخص الإسعاف (باش تقراه لطبيب 141)",
-        copyBtn: "📋 كوبي الملخص",
+        bilanTitle: "📋 تقرير الإسعاف (141 / 15)",
+        copyBtn: "📋 كوبي",
         copiedBtn: "✅ تكوپا!",
         waiting: "كنتسناو أول رسالة.",
-        previousScenarios: "الحالات اللي دازو",
-        events: "التوقيت",
         cprTitle: "مقياس الضغط على الصدر (110/دقيقة)",
         cprSub: "تبع الإيقاع ديال الضغطات",
         burnTitle: "مؤقت تبريد الحرقة (15 دقيقة)",
@@ -599,8 +752,12 @@
         gpsPending: "كنقلبو على GPS...",
         gpsUnavailable: "GPS ما خدامش — كتب علامة قريبة",
         gpsDenied: "GPS مرفوض — كتب علامة قريبة لتحت",
-        darkBtn: "🌙 الوضع الليلي",
-        lightBtn: "☀️ الوضع النهاري",
+        presetCardiac: "❤️ توقف القلب",
+        presetBleeding: "🩸 نزيف كثير",
+        presetChoking: "😮‍💨 اختناق",
+        presetPls: "😵 سخفة / فاقد الوعي",
+        presetBurn: "🔥 حرقة خطيرة",
+        presetChest: "💔 حريق فالصدر",
       }
     };
 
@@ -613,12 +770,11 @@
       const isDark = theme === "dark";
       document.body.classList.toggle("dark", isDark);
       localStorage.setItem(THEME_STORAGE_KEY, isDark ? "dark" : "light");
-      document.getElementById("theme-btn").textContent = isDark ? t("lightBtn") : t("darkBtn");
+      document.getElementById("theme-btn").textContent = isDark ? "☀️" : "🌙";
     }
 
     function toggleTheme() {
-      const isDark = document.body.classList.contains("dark");
-      applyTheme(isDark ? "light" : "dark");
+      applyTheme(document.body.classList.contains("dark") ? "light" : "dark");
     }
 
     function applyUiLanguage(lang, emergencyObj) {
@@ -626,6 +782,10 @@
       const isRtl = activeLang === "ar" || activeLang === "darija";
       document.documentElement.lang = activeLang === "darija" ? "ar" : activeLang;
       document.body.dir = isRtl ? "rtl" : "ltr";
+
+      for (const code of ["fr", "en", "ar", "darija"]) {
+        document.getElementById(`lang-pill-${code}`).classList.toggle("active", code === activeLang);
+      }
 
       const samu = (emergencyObj && emergencyObj.samu) || "141";
       const fire = (emergencyObj && emergencyObj.protection_civile) || "15";
@@ -658,7 +818,12 @@
       document.getElementById("burn-title").textContent = t("burnTitle");
       document.getElementById("burn-sub").textContent = t("burnSub");
       document.getElementById("burn-toggle-btn").textContent = burnInterval ? t("pause") : t("start");
-      document.getElementById("theme-btn").textContent = document.body.classList.contains("dark") ? t("lightBtn") : t("darkBtn");
+      document.getElementById("preset-cardiac").textContent = t("presetCardiac");
+      document.getElementById("preset-bleeding").textContent = t("presetBleeding");
+      document.getElementById("preset-choking").textContent = t("presetChoking");
+      document.getElementById("preset-pls").textContent = t("presetPls");
+      document.getElementById("preset-burn").textContent = t("presetBurn");
+      document.getElementById("preset-chest").textContent = t("presetChest");
     }
 
     function selectLanguage(lang) {
@@ -668,6 +833,12 @@
         document.getElementById("instruction-text").textContent = t("welcome");
         document.getElementById("bilan-summary").textContent = t("waiting");
       }
+    }
+
+    function chooseInitialLanguage(lang) {
+      document.getElementById("lang-gate-wrap").style.display = "none";
+      document.getElementById("app-content").style.display = "grid";
+      selectLanguage(lang);
     }
 
     if ("serviceWorker" in navigator) {
@@ -695,72 +866,12 @@
       );
     }
 
-    function appendBilanItem(container, key, value) {
-      const item = document.createElement("div");
-      item.className = "bilan-item";
-
-      const keyEl = document.createElement("div");
-      keyEl.className = "bilan-key";
-      keyEl.textContent = key;
-
-      const valEl = document.createElement("div");
-      valEl.className = "bilan-val";
-      valEl.textContent = value;
-
-      item.appendChild(keyEl);
-      item.appendChild(valEl);
-      container.appendChild(item);
-    }
-
-    function formatBilanValue(val) {
-      if (Array.isArray(val)) {
-        return val
-          .map((entry) => {
-            if (entry && typeof entry === "object" && "scenario_id" in entry) {
-              const stepInfo = entry.stopped_at_step != null ? ` (${t("stepWord")} ${entry.stopped_at_step})` : "";
-              return `${entry.scenario_id}${stepInfo}`;
-            }
-            return typeof entry === "object" ? JSON.stringify(entry) : String(entry);
-          })
-          .join(", ");
-      }
-      if (val && typeof val === "object") {
-        return Object.entries(val)
-          .map(([k, v]) => `${k}: ${String(v).replace("T", " ").slice(0, 19)}`)
-          .join(" | ");
-      }
-      return val == null ? "" : String(val);
-    }
-
-    function renderBilan(bilan, summaryText) {
+    function renderBilan(summaryText) {
       const summaryEl = document.getElementById("bilan-summary");
       lastSummaryText = summaryText || "";
       summaryEl.textContent = lastSummaryText || t("waiting");
       const isArabic = /[\u0600-\u06FF]/.test(summaryEl.textContent);
       summaryEl.dir = isArabic ? "rtl" : "ltr";
-
-      const container = document.getElementById("bilan-container");
-      const entries = Object.entries(bilan || {});
-      const landmark = document.getElementById("landmark-input").value.trim();
-
-      container.replaceChildren();
-
-      if (gpsCoords.latitude != null && gpsCoords.longitude != null) {
-        appendBilanItem(container, "GPS", `${gpsCoords.latitude}, ${gpsCoords.longitude}`);
-      }
-      if (landmark) {
-        appendBilanItem(container, "Repère", landmark);
-      }
-
-      for (const [k, v] of entries) {
-        if (k === "previous_scenarios") {
-          appendBilanItem(container, t("previousScenarios"), formatBilanValue(v));
-        } else if (k === "events") {
-          appendBilanItem(container, t("events"), formatBilanValue(v));
-        } else {
-          appendBilanItem(container, k, formatBilanValue(v));
-        }
-      }
     }
 
     function updateContextualTools(scenarioId) {
@@ -772,6 +883,7 @@
     }
 
     function renderCompletionCard(data) {
+      lastCompletionDetails = data.is_completed ? (data.completion_details || null) : null;
       const card = document.getElementById("completion-card");
       const timelineEl = document.getElementById("completion-timeline");
       const tipsEl = document.getElementById("completion-tips");
@@ -787,8 +899,7 @@
       const details = data.completion_details || {};
       for (const item of details.timeline || []) {
         const row = document.createElement("div");
-        row.className = "bilan-item";
-        row.style.marginBottom = "6px";
+        row.className = "timeline-item";
         row.textContent = `⏱️ ${item.time} — ${item.label}`;
         timelineEl.appendChild(row);
       }
@@ -837,7 +948,7 @@
       document.getElementById("scenario-presets").style.display = data.scenario_id ? "none" : "grid";
       document.getElementById("quick-buttons").style.display = data.scenario_id ? "flex" : "none";
       updateContextualTools(data.scenario_id);
-      renderBilan(data.bilan, data.bilan_summary);
+      renderBilan(data.bilan_summary);
       renderCompletionCard(data);
     }
 
@@ -861,9 +972,7 @@
             gps: gpsCoords
           })
         });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         sessionId = data.session_id;
         localStorage.setItem(SESSION_STORAGE_KEY, sessionId);
@@ -890,6 +999,8 @@
         }
         const payload = await res.json();
         if (payload && payload.state) {
+          document.getElementById("lang-gate-wrap").style.display = "none";
+          document.getElementById("app-content").style.display = "grid";
           if (payload.state.gps) {
             gpsCoords = { ...gpsCoords, ...payload.state.gps };
             if (gpsCoords.landmark) {
@@ -922,23 +1033,96 @@
       document.getElementById("scenario-presets").style.display = "grid";
       document.getElementById("quick-buttons").style.display = "none";
       document.getElementById("completion-card").style.display = "none";
-      renderBilan({}, "");
+      renderBilan("");
     }
 
-    function exportBilanJson() {
-      const payload = {
-        session_id: sessionId,
-        scenario_id: currentScenarioId,
-        gps: gpsCoords,
-        summary: lastSummaryText,
+    function printMedicalReport() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        window.print();
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: "mm", format: "a4" });
+      const pageW = doc.internal.pageSize.getWidth();
+      let y = 16;
+
+      // Titre centré tout en haut
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.setTextColor(220, 38, 38);
+      doc.text("Rapport d'Intervention Pre-Hospitalier - SecoursIA", pageW / 2, y, { align: "center" });
+      y += 8;
+
+      // Logo SecoursIA centré sous le titre
+      doc.setFillColor(220, 38, 38);
+      doc.roundedRect(pageW / 2 - 8, y, 16, 16, 3, 3, "F");
+      doc.setFillColor(255, 255, 255);
+      doc.rect(pageW / 2 - 1.8, y + 3, 3.6, 10, "F");
+      doc.rect(pageW / 2 - 5, y + 6.2, 10, 3.6, "F");
+      y += 22;
+
+      // Date centrée sous le logo
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.setTextColor(100, 116, 139);
+      doc.text(new Date().toLocaleString(), pageW / 2, y, { align: "center" });
+      y += 8;
+
+      doc.setDrawColor(220, 38, 38);
+      doc.setLineWidth(0.6);
+      doc.line(18, y, pageW - 18, y);
+      y += 10;
+
+      // Résumé structuré en 2 cartes stylisées avec trait coloré
+      const drawStyledCard = (title, bodyLines, accentRgb) => {
+        if (!bodyLines.length) return;
+        const cardH = 12 + bodyLines.length * 6 + 6;
+        if (y + cardH > 280) {
+          doc.addPage();
+          y = 20;
+        }
+        doc.setFillColor(248, 250, 252);
+        doc.setDrawColor(203, 213, 225);
+        doc.roundedRect(16, y, pageW - 32, cardH, 3, 3, "FD");
+        doc.setFillColor(accentRgb[0], accentRgb[1], accentRgb[2]);
+        doc.rect(16, y, 2.5, cardH, "F");
+
+        let cy = y + 8;
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        doc.setTextColor(accentRgb[0], accentRgb[1], accentRgb[2]);
+        doc.text(title, 22, cy);
+        cy += 7;
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(10);
+        doc.setTextColor(15, 23, 42);
+        for (const line of bodyLines) {
+          doc.text(line, 22, cy);
+          cy += 6;
+        }
+        y += cardH + 8;
       };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `bilan_secours_${sessionId || "session"}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
+
+      // Bloc 1 : Chronologie & Surveillance (carte verte)
+      if (lastCompletionDetails) {
+        const compLines = [];
+        for (const item of lastCompletionDetails.timeline || []) {
+          compLines.push(`- ${item.time} : ${item.label}`);
+        }
+        for (const tip of lastCompletionDetails.monitoring_tips || []) {
+          const wrapped = doc.splitTextToSize(`* ${tip}`, pageW - 48);
+          compLines.push(...wrapped);
+        }
+        drawStyledCard("Protocole termine - Chronologie & Surveillance", compLines, [22, 163, 74]);
+      }
+
+      // Bloc 2 : Rapport Secouriste 141 (carte bleue)
+      const rawText = lastSummaryText || document.getElementById("bilan-summary").textContent || "";
+      const summaryLines = doc.splitTextToSize(rawText, pageW - 48);
+      drawStyledCard("Rapport Secouriste (141 / 15)", summaryLines, [37, 99, 235]);
+
+      doc.save("rapport_secours_141.pdf");
     }
 
     function speakInstruction() {
