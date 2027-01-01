@@ -1,4 +1,4 @@
-const CACHE_NAME = "secours-pwa-v7";
+const CACHE_NAME = "secours-pwa-v8";
 const ASSETS = ["/", "/index.html", "/manifest.json", "/icons/icon.svg", "/local-fallback.js"];
 
 self.addEventListener("install", (event) => {

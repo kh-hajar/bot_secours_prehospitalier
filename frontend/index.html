@@ -501,6 +501,7 @@
         </div>
 
         <div id="guardrail-box" class="notice" style="display:none;"></div>
+        <div id="rag-citations-box" style="display:none; margin-top:8px; font-size:0.84rem; color:var(--muted);"></div>
 
         <div id="instruction-text" class="instruction">
           Choisissez une urgence ci-dessous ou décrivez la situation.
@@ -938,6 +939,31 @@
         noticeBox.style.display = "none";
       }
 
+      const citationsBox = document.getElementById("rag-citations-box");
+      if (citationsBox) {
+        citationsBox.replaceChildren();
+        const webCitations = (data.rag_citations || []).filter((c) => c && c.url && /^https?:\/\//.test(c.url));
+        if (webCitations.length) {
+          citationsBox.style.display = "block";
+          const label = document.createElement("span");
+          label.textContent = "🔗 ";
+          citationsBox.appendChild(label);
+          webCitations.slice(0, 2).forEach((c, idx) => {
+            if (idx > 0) citationsBox.appendChild(document.createTextNode(" · "));
+            const a = document.createElement("a");
+            a.href = c.url;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.style.color = "var(--blue)";
+            a.style.textDecoration = "underline";
+            a.textContent = c.source || c.url;
+            citationsBox.appendChild(a);
+          });
+        } else {
+          citationsBox.style.display = "none";
+        }
+      }
+
       const instrEl = document.getElementById("instruction-text");
       const questEl = document.getElementById("question-text");
       instrEl.textContent = data.instruction_short || t("welcome");
@@ -1113,6 +1139,11 @@
       document.getElementById("instruction-text").dir = (activeLang === "ar" || activeLang === "darija") ? "rtl" : "ltr";
       document.getElementById("question-text").textContent = "";
       document.getElementById("guardrail-box").style.display = "none";
+      const citationsBox = document.getElementById("rag-citations-box");
+      if (citationsBox) {
+        citationsBox.replaceChildren();
+        citationsBox.style.display = "none";
+      }
       document.getElementById("scenario-presets").style.display = "grid";
       document.getElementById("quick-buttons").style.display = "none";
       document.getElementById("completion-card").style.display = "none";

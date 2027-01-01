@@ -8,6 +8,8 @@ from pydantic import BaseModel, Field
 
 from bilan import build_bilan_summary, build_completion_details, ensure_started_event
 from graph import COLLECTION_NAME, LLM_MODEL, OLLAMA_URL, QDRANT_URL, build_emergency_graph, get_qdrant_client
+from rag.retriever import DOCS_COLLECTION, retrieve_rag_context
+from rag.web_loader import load_sources_config, load_web_chunks_cache
 from schemas import EmergencyNumbers, GeoLocation, SessionState
 from storage import SessionStore
 
@@ -23,6 +25,13 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1)
     language: str | None = None  # None = laisser le graphe garder/détecter la langue
     gps: GeoLocation | None = None
+
+
+class RagSearchRequest(BaseModel):
+    query: str = Field(..., min_length=1)
+    scenario_id: str | None = None
+    language: str = "fr"
+    top_k: int = Field(default=3, ge=1, le=10)
 
 
 def _check_qdrant() -> dict[str, Any]:
@@ -113,11 +122,13 @@ def chat_turn(req: ChatRequest) -> dict[str, Any]:
         "is_completed": False,
         "needs_reclassify": False,
         "fallback_used": False,
+        "rag_citations": [],
         "emergency": EmergencyNumbers().model_dump(),
     }
 
     state["user_message"] = req.message
     state["fallback_used"] = False
+    state["rag_citations"] = []
     # On ne force la langue que sur le 1er message ou si l'utilisateur la choisit explicitement
     if is_new_session and req.language:
         state["language"] = req.language
@@ -152,6 +163,50 @@ def chat_turn(req: ChatRequest) -> dict[str, Any]:
         "gps": updated_state["gps"],
         "is_completed": updated_state["is_completed"],
         "fallback_used": bool(updated_state.get("fallback_used", False)),
+        "rag_citations": updated_state.get("rag_citations", []),
+    }
+
+
+@app.get("/rag/sources")
+def list_rag_sources() -> dict[str, Any]:
+    """Expose les sources web officielles configurées et l'état réel de la base vectorielle RAG."""
+    cfg = load_sources_config()
+    cached_chunks = load_web_chunks_cache()
+    qdrant_docs: dict[str, Any] = {"collection": DOCS_COLLECTION, "exists": False, "points_count": 0}
+    try:
+        client = get_qdrant_client()
+        exists = client.collection_exists(DOCS_COLLECTION)
+        qdrant_docs["exists"] = exists
+        if exists:
+            qdrant_docs["points_count"] = client.get_collection(DOCS_COLLECTION).points_count or 0
+    except Exception as exc:
+        qdrant_docs["error"] = str(exc)
+
+    return {
+        "chunking": cfg.get("chunking", {}),
+        "sources_count": len(cfg.get("sources", [])),
+        "cached_web_chunks_count": len(cached_chunks),
+        "qdrant_docs": qdrant_docs,
+        "sources": cfg.get("sources", []),
+    }
+
+
+@app.post("/rag/search")
+def rag_search(req: RagSearchRequest) -> dict[str, Any]:
+    """Endpoint de démonstration RAG : renvoie les meilleurs chunks officiels, scores cosinus et URLs."""
+    hits = retrieve_rag_context(
+        query=req.query,
+        scenario_id=req.scenario_id,
+        lang=req.language,
+        top_k=req.top_k,
+        qdrant_client=get_qdrant_client(),
+        use_vector=True,
+    )
+    return {
+        "query": req.query,
+        "collection": DOCS_COLLECTION,
+        "results_count": len(hits),
+        "results": hits,
     }
 
 

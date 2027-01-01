@@ -11,7 +11,7 @@ from qdrant_client.models import FieldCondition, Filter, MatchValue
 from bilan import build_bilan_summary, record_field_event, record_scenario_event
 from fallback import classify_reply_fallback, classify_scenario_fallback
 from protocols import get_step_payload, get_transitions
-from rag.retriever import _embed_query, search_official_guidance
+from rag.retriever import _embed_query, retrieve_rag_context
 from schemas import ReplyClassification, ScenarioClassification, SessionState
 
 logger = logging.getLogger(__name__)
@@ -143,6 +143,75 @@ def _call_ollama_json(prompt: str) -> dict[str, Any]:
     return json.loads(raw_text)
 
 
+def _call_ollama_text(prompt: str, max_tokens: int = 180) -> str:
+    client = get_http_client()
+    resp = client.post(
+        f"{OLLAMA_URL}/api/generate",
+        json={
+            "model": LLM_MODEL,
+            "prompt": prompt,
+            "stream": False,
+            "keep_alive": "15m",
+            "options": {"temperature": 0.1, "num_predict": max_tokens},
+        },
+    )
+    resp.raise_for_status()
+    return (resp.json().get("response") or "").strip()
+
+
+def _format_rag_answer(query: str, citations: list[dict[str, Any]], lang: str, use_llm: bool) -> str | None:
+    """Synthétise une réponse strictement ancrée (grounded) dans les chunks web récupérés."""
+    if not citations:
+        return None
+    top = citations[0]
+    src_label = top.get("source", "Documentation officielle")
+
+    if use_llm:
+        lang_name = {"fr": "français", "en": "English", "ar": "العربية", "darija": "الدارجة المغربية"}.get(lang, "français")
+        context_block = "\n\n".join(
+            f"[Source {i + 1}: {c.get('source', '')} | {c.get('url', '')}]\n{c.get('text', '')}"
+            for i, c in enumerate(citations[:3])
+        )
+        prompt = (
+            f"Tu es un assistant de premiers secours STRICTEMENT ancré dans les extraits officiels ci-dessous (RAG).\n"
+            f"Règles impératives :\n"
+            f"- Réponds UNIQUEMENT à partir des extraits fournis, sans inventer ni poser de diagnostic médical.\n"
+            f"- Réponds en {lang_name}, en 2 ou 3 phrases courtes, claires et immédiatement actionnables.\n"
+            f"- Mentionne la source officielle entre parenthèses à la fin.\n\n"
+            f"Extraits officiels :\n{context_block}\n\n"
+            f"Question utilisateur : {query}\n\n"
+            f"Réponse :"
+        )
+        try:
+            answer = _call_ollama_text(prompt, max_tokens=180)
+            if answer:
+                return answer
+        except Exception:
+            logger.debug("Synthèse RAG via Ollama indisponible — retour direct de l'extrait officiel")
+
+    snippet = (top.get("text") or "").strip()
+    if len(snippet) > 420:
+        snippet = snippet[:417].rsplit(" ", 1)[0] + "..."
+    return f"{snippet} ({src_label})" if snippet else None
+
+
+def _build_citation_payload(citations: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "source": c.get("source"),
+            "authority": c.get("authority"),
+            "url": c.get("url"),
+            "title": c.get("title"),
+            "score": c.get("score"),
+            "chunk_index": c.get("chunk_index"),
+            "total_chunks": c.get("total_chunks"),
+            "source_type": c.get("source_type"),
+            "excerpt": (c.get("text") or "")[:240],
+        }
+        for c in citations
+    ]
+
+
 def language_node(state: SessionState) -> dict[str, Any]:
     """Nœud dédié à la détection ou au changement explicite de langue."""
     msg = (state.get("user_message") or "").strip().lower()
@@ -227,24 +296,27 @@ Réponds UNIQUEMENT avec un JSON valide :
             logger.debug("Recherche sémantique Qdrant indisponible pour le triage initial")
 
     if parsed.scenario_id == "inconnu":
-        # Interroger d'abord le RAG sur la documentation officielle (Qdrant docs_officiels_secours)
-        doc_hit = search_official_guidance(
+        # RAG réel : recherche les top-3 passages dans les sources web officielles indexées dans Qdrant
+        citations = retrieve_rag_context(
             query=msg,
             scenario_id=None,
             lang=display_lang,
+            top_k=3,
             qdrant_client=get_qdrant_client() if not fallback_used else None,
             use_vector=not fallback_used,
         )
-        if doc_hit and doc_hit.get("text"):
+        rag_answer = _format_rag_answer(msg, citations, display_lang, use_llm=not fallback_used)
+        if rag_answer:
             return {
                 "language": display_lang,
                 "scenario_id": None,
                 "scenario_title": None,
                 "current_step": 1,
                 "current_bilan_field": None,
-                "instruction_short": f"{doc_hit['text']} ({doc_hit['source']})",
+                "instruction_short": rag_answer,
                 "check_question": UI_MESSAGES["ask_scenario"][display_lang],
                 "guardrail_notice": None,
+                "rag_citations": _build_citation_payload(citations),
                 "is_completed": False,
                 "needs_reclassify": False,
                 "fallback_used": fallback_used,
@@ -265,6 +337,7 @@ Réponds UNIQUEMENT avec un JSON valide :
             "instruction_short": UI_MESSAGES["triage_clarify"][display_lang] if is_ambiguous else UI_MESSAGES["triage_no_info"][display_lang],
             "check_question": UI_MESSAGES["ask_scenario"][display_lang],
             "guardrail_notice": None,
+            "rag_citations": [],
             "is_completed": False,
             "needs_reclassify": False,
             "fallback_used": fallback_used,
@@ -365,23 +438,23 @@ Réponds UNIQUEMENT avec un JSON valide :
         }
 
     # Si l'utilisateur pose une question comme "3lash w9a3 lo ca", on ne saute PAS l'étape !
-    # On cherche une réponse sourcée dans la documentation officielle (Qdrant + fallback).
+    # On interroge le RAG sur les sources web officielles (Qdrant + cache web + fallback local).
     if parsed.reply_kind == "question_hors_protocole":
-        doc_hit = search_official_guidance(
+        citations = retrieve_rag_context(
             query=msg,
             scenario_id=state.get("scenario_id"),
             lang=display_lang,
+            top_k=3,
             qdrant_client=get_qdrant_client() if not fallback_used else None,
             use_vector=not fallback_used,
         )
-        notice = UI_MESSAGES["no_diagnosis_notice"][display_lang]
-        if doc_hit and doc_hit.get("text"):
-            notice = f"{doc_hit['text']} ({doc_hit['source']})"
+        notice = _format_rag_answer(msg, citations, display_lang, use_llm=not fallback_used) or UI_MESSAGES["no_diagnosis_notice"][display_lang]
         return {
             "language": display_lang,
             "current_step": current_step,
             "bilan": bilan,
             "guardrail_notice": notice,
+            "rag_citations": _build_citation_payload(citations),
             "needs_reclassify": False,
             "fallback_used": fallback_used,
         }

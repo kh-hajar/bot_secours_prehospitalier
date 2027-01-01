@@ -1,0 +1,138 @@
+{
+  "description": "Sources web officielles fiables pour le pipeline RAG (scraping, nettoyage HTML, chunking avec overlap, embeddings bge-m3 dans Qdrant).",
+  "chunking": {
+    "chunk_size": 750,
+    "chunk_overlap": 150,
+    "max_chunks_per_source": 14
+  },
+  "sources": [
+    {
+      "source_id": "crf_4_etapes",
+      "source_name": "Croix-Rouge française — 4 étapes pour porter secours",
+      "authority": "Croix-Rouge française",
+      "url": "https://www.croix-rouge.fr/les-gestes-de-premiers-secours/4-etapes-pour-porter-secours",
+      "scenario_id": "general",
+      "language": "fr"
+    },
+    {
+      "source_id": "crf_arret_cardiaque",
+      "source_name": "Croix-Rouge française — Arrêt cardiaque",
+      "authority": "Croix-Rouge française",
+      "url": "https://www.croix-rouge.fr/les-gestes-de-premiers-secours/arret-cardiaque",
+      "scenario_id": "arret_cardiaque",
+      "language": "fr"
+    },
+    {
+      "source_id": "crf_defibrillateur",
+      "source_name": "Croix-Rouge française — Défibrillateur (DAE)",
+      "authority": "Croix-Rouge française",
+      "url": "https://www.croix-rouge.fr/les-gestes-de-premiers-secours/defibrillateur",
+      "scenario_id": "arret_cardiaque",
+      "language": "fr"
+    },
+    {
+      "source_id": "crf_hemorragie",
+      "source_name": "Croix-Rouge française — Hémorragie",
+      "authority": "Croix-Rouge française",
+      "url": "https://www.croix-rouge.fr/les-gestes-de-premiers-secours/hemorragie",
+      "scenario_id": "hemorragie_externe",
+      "language": "fr"
+    },
+    {
+      "source_id": "crf_etouffement",
+      "source_name": "Croix-Rouge française — Étouffement",
+      "authority": "Croix-Rouge française",
+      "url": "https://www.croix-rouge.fr/les-gestes-de-premiers-secours/etouffement",
+      "scenario_id": "etouffement_obstruction",
+      "language": "fr"
+    },
+    {
+      "source_id": "crf_inconscience",
+      "source_name": "Croix-Rouge française — Inconscience (PLS)",
+      "authority": "Croix-Rouge française",
+      "url": "https://www.croix-rouge.fr/les-gestes-de-premiers-secours/inconscience",
+      "scenario_id": "inconscience_pls",
+      "language": "fr"
+    },
+    {
+      "source_id": "crf_brulure",
+      "source_name": "Croix-Rouge française — Brûlure",
+      "authority": "Croix-Rouge française",
+      "url": "https://www.croix-rouge.fr/les-gestes-de-premiers-secours/que-faire-en-cas-de-brulure",
+      "scenario_id": "brulure_grave",
+      "language": "fr"
+    },
+    {
+      "source_id": "crf_malaise_cardiaque",
+      "source_name": "Croix-Rouge française — Malaise cardiaque",
+      "authority": "Croix-Rouge française",
+      "url": "https://www.croix-rouge.fr/les-gestes-de-premiers-secours/malaise-cardiaque",
+      "scenario_id": "malaise_douleur_thoracique",
+      "language": "fr"
+    },
+    {
+      "source_id": "crf_intoxication",
+      "source_name": "Croix-Rouge française — Intoxication",
+      "authority": "Croix-Rouge française",
+      "url": "https://www.croix-rouge.fr/les-gestes-de-premiers-secours/intoxication-symptomes-premiers-secours-et-prevention",
+      "scenario_id": "intoxication",
+      "language": "fr"
+    },
+    {
+      "source_id": "ameli_infarctus",
+      "source_name": "Assurance Maladie (ameli.fr) — Infarctus du myocarde : réagir",
+      "authority": "Assurance Maladie / SAMU 15",
+      "url": "https://www.ameli.fr/assure/sante/urgence/pathologies/infarctus-myocarde-reagir",
+      "scenario_id": "malaise_douleur_thoracique",
+      "language": "fr"
+    },
+    {
+      "source_id": "nhs_burns",
+      "source_name": "NHS — Burns and scalds",
+      "authority": "NHS (UK)",
+      "url": "https://www.nhs.uk/conditions/burns-and-scalds/",
+      "scenario_id": "brulure_grave",
+      "language": "en"
+    },
+    {
+      "source_id": "nhs_heart_attack",
+      "source_name": "NHS — Heart attack",
+      "authority": "NHS (UK)",
+      "url": "https://www.nhs.uk/conditions/heart-attack/",
+      "scenario_id": "malaise_douleur_thoracique",
+      "language": "en"
+    },
+    {
+      "source_id": "sja_cpr",
+      "source_name": "St John Ambulance — CPR first aid",
+      "authority": "St John Ambulance",
+      "url": "https://www.sja.org.uk/first-aid-advice/cpr/",
+      "scenario_id": "arret_cardiaque",
+      "language": "en"
+    },
+    {
+      "source_id": "sja_recovery",
+      "source_name": "St John Ambulance — Recovery position",
+      "authority": "St John Ambulance",
+      "url": "https://www.sja.org.uk/first-aid-advice/recovery-position/",
+      "scenario_id": "inconscience_pls",
+      "language": "en"
+    },
+    {
+      "source_id": "brc_choking",
+      "source_name": "British Red Cross — Choking",
+      "authority": "British Red Cross",
+      "url": "https://www.redcross.org.uk/first-aid/learn-first-aid/choking",
+      "scenario_id": "etouffement_obstruction",
+      "language": "en"
+    },
+    {
+      "source_id": "brc_bleeding",
+      "source_name": "British Red Cross — Bleeding heavily",
+      "authority": "British Red Cross",
+      "url": "https://www.redcross.org.uk/first-aid/learn-first-aid/bleeding-heavily",
+      "scenario_id": "hemorragie_externe",
+      "language": "en"
+    }
+  ]
+}

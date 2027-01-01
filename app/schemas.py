@@ -76,3 +76,4 @@ class SessionState(TypedDict):
     emergency: dict[str, Any]
     needs_reclassify: bool # pour indiquer si le scénario doit être reclassifié après un changement de scénario
     fallback_used: bool
+    rag_citations: list[dict[str, Any]]

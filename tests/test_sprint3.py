@@ -31,7 +31,8 @@ def test_official_guidance_fallback_returns_sourced_answer(monkeypatch):
     )
     assert res is not None
     assert "source" in res
-    assert "15" in res["text"] or "eau" in res["text"].lower()
+    low = res["text"].lower()
+    assert any(term in low for term in ("beurre", "corps gras", "eau", "15"))
 
 
 def test_completion_details_timeline_and_tips():
@@ -144,3 +145,70 @@ def test_general_arabic_and_arabizi_nlp_morphology():
     assert classify_scenario_fallback("m7rou9a").scenario_id == "brulure_grave"
     assert classify_scenario_fallback("راسي ضارني").scenario_id == "inconnu"
     assert classify_scenario_fallback("هو كيتنفس مزيان").scenario_id == "inconnu"
+
+
+def test_web_rag_html_cleaner_and_chunker():
+    from rag.web_loader import chunk_text, extract_clean_text
+
+    html = """
+    <html>
+      <head><title>Croix-Rouge Brûlure</title><script>var x = 1;</script></head>
+      <body>
+        <nav>Menu principal accueil dons contact</nav>
+        <main>
+          <h1>Conduite à tenir en cas de brûlure</h1>
+          <p>En cas de brûlure thermique, il faut arroser immédiatement la zone touchée à l'eau tempérée entre 15 et 25 degrés pendant au moins 15 minutes.</p>
+          <p>Ne percez jamais les cloques et n'appliquez aucun corps gras comme du beurre ou de l'huile. Appelez le 141 ou le 15 si la brûlure est étendue ou profonde.</p>
+        </main>
+        <footer>Politique de confidentialité et cookies — Tous droits réservés</footer>
+      </body>
+    </html>
+    """
+    title, clean = extract_clean_text(html)
+    assert title == "Croix-Rouge Brûlure"
+    assert "eau tempérée" in clean
+    assert "var x = 1" not in clean
+    assert "Menu principal" not in clean
+    assert "cookies" not in clean.lower()
+
+    long_text = "\n".join([f"Phrase officielle numéro {i} sur les gestes de premiers secours et la sécurité." for i in range(25)])
+    chunks = chunk_text(long_text, chunk_size=300, chunk_overlap=80)
+    assert len(chunks) >= 4
+    # Vérifie le recouvrement réel entre deux chunks consécutifs
+    assert any(word in chunks[1] for word in chunks[0].split()[-8:] if len(word) > 4)
+
+
+def test_rag_context_uses_web_cache_fallback(tmp_path: Path, monkeypatch):
+    from rag import retriever
+    from rag.web_loader import save_web_chunks_cache
+
+    cache_file = tmp_path / "web_chunks_cache.json"
+    save_web_chunks_cache(
+        [
+            {
+                "chunk_id": "web:crf_brulure:0",
+                "doc_id": "crf_brulure",
+                "source": "Croix-Rouge française — Brûlure",
+                "authority": "Croix-Rouge française",
+                "url": "https://www.croix-rouge.fr/les-gestes-de-premiers-secours/que-faire-en-cas-de-brulure",
+                "title": "Brûlure",
+                "scenario_id": "brulure_grave",
+                "language": "fr",
+                "chunk_index": 0,
+                "total_chunks": 1,
+                "text": "Arrosez la brûlure à l'eau tempérée pendant 15 minutes sans appliquer de glace.",
+                "source_type": "web",
+            }
+        ],
+        path=cache_file,
+    )
+    monkeypatch.setenv("WEB_CHUNKS_CACHE_PATH", str(cache_file))
+    hits = retriever.retrieve_rag_context(
+        query="eau tempérée brûlure",
+        scenario_id="brulure_grave",
+        lang="fr",
+        use_vector=False,
+    )
+    assert len(hits) >= 1
+    assert hits[0]["source_type"] == "web"
+    assert hits[0]["url"].startswith("https://www.croix-rouge.fr/")
