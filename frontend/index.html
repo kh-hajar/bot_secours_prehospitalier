@@ -358,10 +358,21 @@
     <section class="card">
       <div class="top-row">
         <h2 id="bilan-title">📋 Bilan Secouriste (à lire au médecin du 141)</h2>
-        <button id="copy-bilan-btn" class="btn-copy" type="button" onclick="copySummary()">📋 Copier le bilan</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="copy-bilan-btn" class="btn-copy" type="button" onclick="copySummary()">📋 Copier le bilan</button>
+          <button id="export-json-btn" class="btn-speak" type="button" onclick="exportBilanJson()">⬇️ JSON</button>
+          <button id="print-bilan-btn" class="btn-speak" type="button" onclick="window.print()">🖨️ PDF</button>
+        </div>
       </div>
       <pre id="bilan-summary" class="summary-pre">En attente du premier message.</pre>
       <div id="bilan-container" class="bilan-grid"></div>
+    </section>
+
+    <!-- Écran de clôture (affiché quand is_completed = true) -->
+    <section id="completion-card" class="card" style="display:none; border-color: var(--green);">
+      <h2 id="completion-title" style="color:#86efac;">✅ Protocole terminé — Surveillance & Chronologie</h2>
+      <div id="completion-timeline" style="margin-bottom:12px;"></div>
+      <ul id="completion-tips" style="margin:0; padding-left:20px; color:#e2e8f0;"></ul>
     </section>
 
   </main>
@@ -706,6 +717,51 @@
       document.getElementById("quick-buttons").style.display = data.scenario_id ? "flex" : "none";
       updateContextualTools(data.scenario_id);
       renderBilan(data.bilan, data.bilan_summary);
+      renderCompletionCard(data);
+    }
+
+    function renderCompletionCard(data) {
+      const card = document.getElementById("completion-card");
+      const timelineEl = document.getElementById("completion-timeline");
+      const tipsEl = document.getElementById("completion-tips");
+      timelineEl.replaceChildren();
+      tipsEl.replaceChildren();
+
+      if (!data.is_completed) {
+        card.style.display = "none";
+        return;
+      }
+
+      card.style.display = "block";
+      const details = data.completion_details || {};
+      for (const item of details.timeline || []) {
+        const row = document.createElement("div");
+        row.className = "bilan-item";
+        row.style.marginBottom = "6px";
+        row.textContent = `⏱️ ${item.time} — ${item.label}`;
+        timelineEl.appendChild(row);
+      }
+      for (const tip of details.monitoring_tips || []) {
+        const li = document.createElement("li");
+        li.textContent = tip;
+        tipsEl.appendChild(li);
+      }
+    }
+
+    function exportBilanJson() {
+      const payload = {
+        session_id: sessionId,
+        scenario_id: currentScenarioId,
+        gps: gpsCoords,
+        summary: lastSummaryText,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bilan_secours_${sessionId || "session"}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     async function sendMessage(text) {
@@ -788,6 +844,7 @@
       document.getElementById("question-text").textContent = "";
       document.getElementById("guardrail-box").style.display = "none";
       document.getElementById("quick-buttons").style.display = "none";
+      document.getElementById("completion-card").style.display = "none";
       renderBilan({}, "");
     }
 

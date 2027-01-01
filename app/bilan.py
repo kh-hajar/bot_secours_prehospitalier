@@ -188,3 +188,78 @@ def build_bilan_summary(state: dict[str, Any]) -> str:
         lines.append(headers["none"])
 
     return "\n".join(lines)
+
+
+EVENT_LABELS: dict[str, dict[str, str]] = {
+    "started_at": {"fr": "Session démarrée", "en": "Session started", "ar": "بدء الجلسة", "darija": "بدات الجلسة"},
+    "scenario_started_at": {"fr": "Protocole activé", "en": "Protocol started", "ar": "تفعيل البروتوكول", "darija": "بدا البروتوكول"},
+    "call_started_at": {"fr": "Appel 141 / 15 lancé", "en": "141 / 15 call placed", "ar": "الاتصال بـ 141 / 15", "darija": "عيّطنا لـ 141 / 15"},
+    "rcp_started_at": {"fr": "Compressions RCP démarrées", "en": "CPR compressions started", "ar": "بدء الضغطات الصدرية", "darija": "بدا الضغط على الصدر"},
+    "cooling_started_at": {"fr": "Refroidissement à l'eau démarré", "en": "Water cooling started", "ar": "بدء التبريد بالماء", "darija": "بدا التبريد بالماء"},
+    "pls_started_at": {"fr": "Mise en PLS effectuée", "en": "Placed in recovery position", "ar": "وضع المصاب في PLS", "darija": "تحط فوضعية الأمان (PLS)"},
+}
+
+MONITORING_TIPS: dict[str, dict[str, list[str]]] = {
+    "arret_cardiaque": {
+        "fr": ["Poursuivez les compressions sans interruption jusqu'à l'arrivée du SAMU.", "Suivez les instructions vocales du DAE s'il est disponible."],
+        "en": ["Continue chest compressions without interruption until EMS arrives.", "Follow AED voice prompts if available."],
+        "ar": ["استمر في الضغطات الصدرية دون توقف حتى وصول الإسعاف.", "اتبع تعليمات جهاز إزالة الرجفان إن وجد."],
+        "darija": ["كمّل الضغط على الصدر بلا ما تحبس حتى يوصل الإسعاف.", "تبع هضرة جهاز DAE إلا كان موجود."],
+    },
+    "hemorragie_externe": {
+        "fr": ["Maintenez la pression continue sur la plaie sans retirer le linge.", "Couvrez la victime pour éviter qu'elle ne se refroidisse."],
+        "en": ["Keep continuous pressure on the wound without removing the cloth.", "Keep the person warm while waiting."],
+        "ar": ["حافظ على الضغط المستمر دون إزالة القماش.", "حافظ على دفء المصاب أثناء الانتظار."],
+        "darija": ["بقى ضاغط على الجرحة بلا ما تحيد الثوب.", "غطي الشخص باش ما يبردش."],
+    },
+    "etouffement_obstruction": {
+        "fr": ["Surveillez la respiration et la reprise d'une toux normale.", "Consultez un médecin (141/15) même si l'objet est sorti."],
+        "en": ["Monitor breathing and normal coughing.", "Seek medical assessment (141/15) even if the object came out."],
+        "ar": ["راقب التنفس والسعال الطبيعي.", "استشر طبيباً (141/15) حتى بعد خروج الجسم العالق."],
+        "darija": ["بقى مراقب التنفس ديالو.", "سول الطبيب (141/15) واخا خرجات ديك الحاجة."],
+    },
+    "inconscience_pls": {
+        "fr": ["Vérifiez la respiration toutes les minutes.", "Ne donnez rien à boire ni à manger."],
+        "en": ["Check breathing every minute.", "Do not give food or drink."],
+        "ar": ["تحقق من التنفس كل دقيقة.", "لا تعطه أي طعام أو شراب."],
+        "darija": ["راقب التنفس كل دقيقة.", "ما تعطيه لا ما ياكل لا ما يشرب."],
+    },
+    "brulure_grave": {
+        "fr": ["Poursuivez le refroidissement à l'eau tempérée (15 min au total).", "Ne percez aucune cloque et n'appliquez aucun corps gras."],
+        "en": ["Continue lukewarm water cooling (15 min total).", "Do not pop blisters or apply creams."],
+        "ar": ["واصل التبريد بالماء الفاتر لمدة 15 دقيقة.", "لا تثقب الفقاعات ولا تضع أي كريمات."],
+        "darija": ["كمّل التبريد بالماء دافي لمدة 15 دقيقة.", "ما تثقبش النبالات وما تدهن بوالو."],
+    },
+    "malaise_douleur_thoracique": {
+        "fr": ["Gardez la personne au repos strict sans aucun effort.", "Ne donnez rien à boire ni à manger sans avis du 141."],
+        "en": ["Keep the person at strict rest with no effort.", "Give no food or drink without 141 medical advice."],
+        "ar": ["أبقِ الشخص في راحة تامة دون أي مجهود.", "لا تعطه طعاماً أو شراباً دون إذن 141."],
+        "darija": ["خلي الشخص مرتاح بلا حتى مجهود.", "ما تعطيه لا ماكل لا شراب بلا إذن 141."],
+    },
+}
+
+
+def build_completion_details(state: dict[str, Any]) -> dict[str, Any]:
+    lang = _display_lang(state.get("language"))
+    bilan = state.get("bilan") or {}
+    events = bilan.get("events") or {}
+
+    timeline: list[dict[str, str]] = []
+    for key in ("started_at", "scenario_started_at", "call_started_at", "rcp_started_at", "cooling_started_at", "pls_started_at"):
+        ts = events.get(key)
+        if ts:
+            timeline.append(
+                {
+                    "time": _format_hhmm(ts) or ts,
+                    "label": EVENT_LABELS.get(key, {}).get(lang, EVENT_LABELS.get(key, {}).get("fr", key)),
+                }
+            )
+
+    scenario_id = state.get("scenario_id") or bilan.get("scenario_id")
+    tips_pack = MONITORING_TIPS.get(scenario_id or "", {})
+    monitoring_tips = tips_pack.get(lang, tips_pack.get("fr", []))
+
+    return {
+        "timeline": timeline,
+        "monitoring_tips": monitoring_tips,
+    }

@@ -6,7 +6,7 @@ import httpx
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from bilan import build_bilan_summary, ensure_started_event
+from bilan import build_bilan_summary, build_completion_details, ensure_started_event
 from graph import COLLECTION_NAME, LLM_MODEL, OLLAMA_URL, QDRANT_URL, build_emergency_graph, get_qdrant_client
 from schemas import EmergencyNumbers, GeoLocation, SessionState
 from storage import SessionStore
@@ -148,6 +148,7 @@ def chat_turn(req: ChatRequest) -> dict[str, Any]:
         "guardrail_notice": updated_state.get("guardrail_notice"),
         "bilan": updated_state["bilan"],
         "bilan_summary": updated_state["bilan_summary"],
+        "completion_details": build_completion_details(updated_state) if updated_state["is_completed"] else None,
         "gps": updated_state["gps"],
         "is_completed": updated_state["is_completed"],
         "fallback_used": bool(updated_state.get("fallback_used", False)),
@@ -180,6 +181,7 @@ def get_session_bilan(session_id: str) -> dict[str, Any]:
         "gps": state.get("gps", {}),
         "bilan": state.get("bilan", {}),
         "bilan_summary": build_bilan_summary(state),
+        "completion_details": build_completion_details(state) if state.get("is_completed") else None,
         "is_completed": bool(state.get("is_completed", False)),
         "messages_count": len(messages),
     }
