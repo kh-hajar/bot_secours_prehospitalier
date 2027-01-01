@@ -5,5 +5,13 @@
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#dc2626",
-  "description": "Assistant déterministe de premiers secours et bilan régulateur (141 / 15 / 112)"
+  "description": "Assistant déterministe de premiers secours et bilan régulateur (141 / 15 / 112)",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
