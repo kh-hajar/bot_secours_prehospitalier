@@ -51,6 +51,16 @@ services:
     networks:
       - backend_net
 
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: secours_tunnel
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate --url http://nginx:80
+    depends_on:
+      - nginx
+    networks:
+      - edge_net
+
 volumes:
   qdrant_data:
   ollama_data:
