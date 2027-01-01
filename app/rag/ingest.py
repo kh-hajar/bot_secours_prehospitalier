@@ -13,11 +13,17 @@ OLLAMA_URL = os.getenv("OLLAMA_BASE_URL", "http://ollama:11434")
 QDRANT_URL = os.getenv("QDRANT_URL", "http://qdrant:6333")
 EMBED_MODEL = os.getenv("OLLAMA_EMBED_MODEL") or os.getenv("EMBEDDING_MODEL", "bge-m3")
 COLLECTION_NAME = os.getenv("QDRANT_COLLECTION", "fiches_reflexes")
+DOCS_COLLECTION = os.getenv("QDRANT_DOCS_COLLECTION", "docs_officiels_secours")
 
 default_path = Path("/code/data/protocols/fiches_reflexes.json")
 if not default_path.exists():
     default_path = Path(__file__).resolve().parent.parent.parent / "data" / "protocols" / "fiches_reflexes.json"
 PROTOCOLS_PATH = Path(os.getenv("PROTOCOLS_PATH", str(default_path)))
+
+default_docs_path = Path("/code/data/docs/guides_secours_officiels.json")
+if not default_docs_path.exists():
+    default_docs_path = Path(__file__).resolve().parent.parent.parent / "data" / "docs" / "guides_secours_officiels.json"
+DOCS_PATH = Path(os.getenv("OFFICIAL_DOCS_PATH", str(default_docs_path)))
 
 
 def get_embedding(client: httpx.Client, text: str) -> list[float]:
@@ -91,6 +97,58 @@ def ingest_protocols() -> int:
     return len(points)
 
 
+def ingest_official_docs() -> int:
+    if not DOCS_PATH.exists():
+        return 0
+
+    raw = json.loads(DOCS_PATH.read_text(encoding="utf-8"))
+    docs = raw.get("documents", [])
+    qdrant = QdrantClient(url=QDRANT_URL)
+    points: list[PointStruct] = []
+    vector_size: int | None = None
+
+    with httpx.Client() as http:
+        for doc in docs:
+            content = doc.get("content", {})
+            text_to_embed = (
+                f"{doc.get('source', '')} | {' '.join(doc.get('keywords', []))} | "
+                f"{content.get('fr', '')} | {content.get('en', '')} | "
+                f"{content.get('ar', '')} | {content.get('darija', '')}"
+            )
+            vector = get_embedding(http, text_to_embed)
+            if vector_size is None:
+                vector_size = len(vector)
+
+            point_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, f"doc:{doc['doc_id']}"))
+            points.append(
+                PointStruct(
+                    id=point_id,
+                    vector=vector,
+                    payload={
+                        "doc_id": doc["doc_id"],
+                        "source": doc.get("source", ""),
+                        "scenario_id": doc.get("scenario_id"),
+                        "keywords": doc.get("keywords", []),
+                        "content": content,
+                    },
+                )
+            )
+
+    if not points or vector_size is None:
+        return 0
+
+    if not qdrant.collection_exists(DOCS_COLLECTION):
+        qdrant.create_collection(
+            collection_name=DOCS_COLLECTION,
+            vectors_config=VectorParams(size=vector_size, distance=Distance.COSINE),
+        )
+
+    qdrant.upsert(collection_name=DOCS_COLLECTION, points=points)
+    return len(points)
+
+
 if __name__ == "__main__":
     count = ingest_protocols()
     print(f"Indexation multilingue terminée : {count} étapes chargées dans '{COLLECTION_NAME}'.")
+    docs_count = ingest_official_docs()
+    print(f"Indexation documentation officielle terminée : {docs_count} fiches chargées dans '{DOCS_COLLECTION}'.")

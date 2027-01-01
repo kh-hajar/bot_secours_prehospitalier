@@ -1,0 +1,76 @@
+{
+  "documents": [
+    {
+      "doc_id": "erc_rcp_adulte",
+      "source": "ERC Guidelines 2021 / PSC1 — Arrêt cardiaque",
+      "scenario_id": "arret_cardiaque",
+      "keywords": ["rcp", "massage", "cardiaque", "compressions", "dae", "defibrillateur", "profondeur", "rythme", "100", "120", "cpr", "chest", "aed"],
+      "content": {
+        "fr": "Compressions thoraciques : 100 à 120 par minute, profondeur de 5 à 6 cm au centre du thorax, en laissant la poitrine remonter complètement entre chaque appui. Dès qu'un DAE arrive, allumez-le et suivez ses instructions vocales sans interrompre le massage.",
+        "en": "Chest compressions: push 5 to 6 cm deep at the center of the chest at 100–120/min, allowing full chest recoil. As soon as an AED arrives, turn it on and follow voice prompts without delaying compressions.",
+        "ar": "الضغطات الصدرية: من 100 إلى 120 ضغطة في الدقيقة بعمق 5 إلى 6 سم في منتصف الصدر مع السماح بارتداد الصدر بالكامل. عند وصول جهاز إزالة الرجفان (DAE)، شغّله واتبع تعليماته الصوتية فوراً.",
+        "darija": "الضغط على الصدر: 100 حتى لـ 120 ضغطة فالدقيقة، بعمق 5 حتى لـ 6 سنتيم فوسط الصدر وخلي الصدر يرجع بين كل ضغطة. غير يوصل جهاز DAE شعلو وتبع الهضرة ديالو."
+      }
+    },
+    {
+      "doc_id": "psc1_hemorragie_garrot",
+      "source": "PSC1 Protection Civile — Hémorragie externe",
+      "scenario_id": "hemorragie_externe",
+      "keywords": ["saignement", "sang", "garrot", "compression", "pansement", "tissu", "imbiber", "bleeding", "tourniquet", "dem", "نزيف", "دم"],
+      "content": {
+        "fr": "Maintenez une compression manuelle ferme et continue. Ne retirez jamais le premier linge même s'il est imbibé de sang : ajoutez un second tissu par-dessus. Un garrot n'est posé qu'en dernier recours sur un membre si la compression directe est impossible ou inefficace, sur consigne du 141/15.",
+        "en": "Maintain firm, continuous direct pressure. Never remove the first soaked cloth: add another clean cloth on top. A tourniquet is a last resort on a limb only if direct pressure fails or is impossible, ideally guided by 141/15.",
+        "ar": "حافظ على ضغط مباشر قوي ومستمر. لا تزل قطعة القماش الأولى حتى لو تشبعت بالدم، بل أضف قطعة أخرى فوقها. لا يُستخدم العاصبة (الرباط) إلا كملاذ أخير على الطرف إذا فشل الضغط المباشر.",
+        "darija": "بقى ضاغط مزيان وبلا ما تحيد الثوب الأول واخا يعمر بالدم، زيد غير ثوب آخر فوقو. الرباط (garrot) ما كيدارش إلا إلا ما نفعش الضغط ومع توجيه الطبيب."
+      }
+    },
+    {
+      "doc_id": "psc1_etouffement_cas_particuliers",
+      "source": "PSC1 / Croix-Rouge — Obstruction des voies aériennes",
+      "scenario_id": "etouffement_obstruction",
+      "keywords": ["etouffement", "heimlich", "claques", "enceinte", "obese", "bebe", "nourrisson", "tousser", "choking", "pregnant", "infant", "اختناق", "حامل", "رضيع"],
+      "content": {
+        "fr": "Si la personne tousse efficacement, encouragez-la à tousser sans taper dans le dos. Chez la femme enceinte ou la personne obèse, remplacez les compressions abdominales par des compressions thoraciques. Chez le nourrisson (< 1 an), alternez 5 claques dans le dos et 5 compressions thoraciques à deux doigts.",
+        "en": "If the person coughs forcefully, encourage coughing without back blows. For pregnant or obese victims, replace abdominal thrusts with chest thrusts. For infants (< 1 year), alternate 5 back blows and 5 two-finger chest thrusts.",
+        "ar": "إذا كان الشخص يسعل بفعالية، شجعه على السعال دون ضربه على الظهر. لدى الحامل أو البدين، استبدل الضغطات البطنية بضغطات صدرية. للرضيع أقل من سنة، بدّل بين 5 ضربات على الظهر و5 ضغطات صدرية بإصبعين.",
+        "darija": "إلا كان كيكحب مزيان خليه يكحب بلا ضرب فالظهر. للمرا الحاملة ولا الشخص السمين دير الضغطات فالصدر ماشي فالكرش. للرضيع قل من عام، دير 5 ضربات خفاف فالظهر و5 ضغطات بجوج صباع فالصدر."
+      }
+    },
+    {
+      "doc_id": "psc1_pls_technique",
+      "source": "PSC1 Protection Civile — Position Latérale de Sécurité",
+      "scenario_id": "inconscience_pls",
+      "keywords": ["pls", "inconscient", "cote", "respiration", "vomissement", "recovery", "position", "فاقد الوعي", "وضعية الأمان"],
+      "content": {
+        "fr": "La PLS garde les voies aériennes libres et évite l'étouffement en cas de vomissements. Tournez la victime d'un bloc sur le côté, bouche légèrement ouverte vers le sol, et vérifiez sa respiration toutes les minutes jusqu'à l'arrivée des secours.",
+        "en": "The recovery position keeps the airway open and prevents choking on vomit. Roll the person gently onto their side, tilt the mouth slightly downward, and check breathing every minute until EMS arrives.",
+        "ar": "وضعية الإفاقة الجانبية (PLS) تحافظ على مجرى الهواء مفتوحاً وتمنع الاختناق بالقيء. اقلب المصاب بلطف على جانبه مع إمالة الفم قليلاً نحو الأرض وراقب تنفسه كل دقيقة.",
+        "darija": "وضعية الأمان (PLS) كتخلي مجرى التنفس محلول وكتمنع الخناق إلا تقيأ. قلبو بشوية على جنبو وخلي فمو مايل شوية للأرض وبقى كتراقب التنفس كل دقيقة."
+      }
+    },
+    {
+      "doc_id": "croix_rouge_brulure",
+      "source": "Croix-Rouge / SFMU — Brûlures graves",
+      "scenario_id": "brulure_grave",
+      "keywords": ["brulure", "eau", "cloque", "vetement", "chimique", "electrique", "glace", "creme", "burn", "blister", "حرق", "ماء", "7er9a"],
+      "content": {
+        "fr": "Arrosez immédiatement à l'eau tempérée (15–25 °C) pendant au moins 15 minutes pour stopper la propagation thermique. N'utilisez jamais d'eau glacée, de beurre, d'huile ou de dentifrice, ne percez pas les cloques et ne retirez pas les vêtements collés à la peau.",
+        "en": "Cool immediately with lukewarm water (15–25°C) for at least 15 minutes. Never apply ice, butter, oil, or toothpaste, do not pop blisters, and do not pull off clothing stuck to the skin.",
+        "ar": "برّد الحرق فوراً بماء فاتر (15–25 درجة) لمدة لا تقل عن 15 دقيقة. لا تستخدم الماء المثلج أو الزبدة أو الزيت أو معجون الأسنان، ولا تثقب الفقاعات ولا تنزع الملابس الملتصقة.",
+        "darija": "برّد الحرقة دابا بالماء دافي شوية (ماشي مثلج) لمدة 15 دقيقة على الأقل. ما دير لا ثلج لا زبدة لا زيت لا معجون سنان، ما تثقبش النبالات وما تحيدش الحوايج اللاصقين."
+      }
+    },
+    {
+      "doc_id": "samu_douleur_thoracique",
+      "source": "SAMU / ESC — Malaise et douleur thoracique",
+      "scenario_id": "malaise_douleur_thoracique",
+      "keywords": ["poitrine", "coeur", "infarctus", "malaise", "bras", "machoire", "boire", "medicament", "chest", "pain", "الصدر", "حريق"],
+      "content": {
+        "fr": "Toute douleur thoracique brutale ou oppressante doit être évaluée par le médecin régulateur (141/15). Laissez la personne au repos strict (position demi-assise), ne lui donnez ni à boire ni à manger, et ne donnez aucun médicament sans accord médical.",
+        "en": "Any sudden or crushing chest pain must be assessed by the 141/15 emergency physician. Keep the person at complete rest (half-sitting), give no food or drink, and give no medication without medical approval.",
+        "ar": "أي ألم مفاجئ أو ضاغط في الصدر يجب تقييمه من طرف طبيب الطوارئ (141/15). أبقِ الشخص في راحة تامة (نصف جالس) ولا تعطه أي طعام أو شراب أو دواء دون إذن طبي.",
+        "darija": "أي حريق مفاجئ فالصدر خاص يقيمو الطبيب ديال 141/15. خلي الشخص فوضعية راحة (نص جلسة)، ما تعطيه لا ما ياكل لا ما يشرب ولا حتى دوا بلا إذن الطبيب."
+      }
+    }
+  ]
+}

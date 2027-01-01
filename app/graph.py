@@ -11,6 +11,7 @@ from qdrant_client.models import FieldCondition, Filter, MatchValue
 from bilan import build_bilan_summary, record_field_event, record_scenario_event
 from fallback import classify_reply_fallback, classify_scenario_fallback
 from protocols import get_step_payload, get_transitions
+from rag.retriever import search_official_guidance
 from schemas import ReplyClassification, ScenarioClassification, SessionState
 
 logger = logging.getLogger(__name__)
@@ -257,12 +258,22 @@ Réponds UNIQUEMENT avec un JSON valide :
         }
 
     # Si l'utilisateur pose une question comme "3lash w9a3 lo ca", on ne saute PAS l'étape !
+    # On cherche une réponse sourcée dans la documentation officielle (Qdrant + fallback).
     if parsed.reply_kind == "question_hors_protocole":
+        doc_hit = search_official_guidance(
+            query=msg,
+            scenario_id=state.get("scenario_id"),
+            lang=display_lang,
+            qdrant_client=get_qdrant_client(),
+        )
+        notice = UI_MESSAGES["no_diagnosis_notice"][display_lang]
+        if doc_hit and doc_hit.get("text"):
+            notice = f"{doc_hit['text']} ({doc_hit['source']})"
         return {
             "language": display_lang,
             "current_step": current_step,
             "bilan": bilan,
-            "guardrail_notice": UI_MESSAGES["no_diagnosis_notice"][display_lang],
+            "guardrail_notice": notice,
             "needs_reclassify": False,
             "fallback_used": fallback_used,
         }
