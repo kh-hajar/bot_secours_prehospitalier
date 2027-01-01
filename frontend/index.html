@@ -600,6 +600,7 @@
     </div>
   </main>
 
+  <script src="/local-fallback.js"></script>
   <script>
     const SESSION_STORAGE_KEY = "secours_session_id";
     const THEME_STORAGE_KEY = "secours_theme";
@@ -609,6 +610,7 @@
     let lastSummaryText = "";
     let lastCompletionDetails = null;
     let gpsCoords = { latitude: null, longitude: null, accuracy_m: null, landmark: "" };
+    let serverDown = false;
 
     let cprInterval = null;
     let cprTimerInterval = null;
@@ -952,6 +954,16 @@
       renderCompletionCard(data);
     }
 
+    async function fetchWithTimeout(url, options, timeoutMs) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     async function sendMessage(text) {
       const sendBtn = document.getElementById("send-btn");
       const inputEl = document.getElementById("msg-input");
@@ -962,42 +974,104 @@
       sendBtn.textContent = "...";
 
       try {
-        const res = await fetch("/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            session_id: sessionId,
-            message: text,
-            language: activeLang,
-            gps: gpsCoords
-          })
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const timeoutMs = serverDown ? 3500 : 12000;
+        const res = await fetchWithTimeout(
+          "/chat",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              session_id: sessionId,
+              message: text,
+              language: activeLang,
+              gps: gpsCoords
+            })
+          },
+          timeoutMs
+        );
+        if (res.status >= 500) {
+          throw new Error(`SERVER_${res.status}`);
+        }
+        if (!res.ok) {
+          const clientErr = new Error(`HTTP ${res.status}`);
+          clientErr.isClientError = true;
+          throw clientErr;
+        }
         const data = await res.json();
+        serverDown = false;
         sessionId = data.session_id;
         localStorage.setItem(SESSION_STORAGE_KEY, sessionId);
+        if (window.SecoursLocalFallback) {
+          window.SecoursLocalFallback.syncFromServerState(data, gpsCoords);
+        }
         applyResponseState(data);
         inputEl.value = "";
       } catch (err) {
-        alert(t("apiError"));
+        if (err && err.isClientError) {
+          alert(t("apiError"));
+        } else if (window.SecoursLocalFallback) {
+          serverDown = true;
+          const localData = window.SecoursLocalFallback.processTurn({
+            sessionId,
+            message: text,
+            language: activeLang,
+            gps: gpsCoords
+          });
+          sessionId = localData.session_id;
+          localStorage.setItem(SESSION_STORAGE_KEY, sessionId);
+          applyResponseState(localData);
+          inputEl.value = "";
+        } else {
+          alert(t("apiError"));
+        }
       } finally {
         sendBtn.disabled = false;
         sendBtn.textContent = t("send");
       }
     }
 
+    function restoreFromLocalFallback() {
+      if (!window.SecoursLocalFallback) return false;
+      const cached = window.SecoursLocalFallback.loadStoredState();
+      if (!cached || (!cached.scenario_id && !cached.bilan_summary)) return false;
+      serverDown = true;
+      sessionId = cached.session_id || sessionId;
+      if (sessionId) localStorage.setItem(SESSION_STORAGE_KEY, sessionId);
+      document.getElementById("lang-gate-wrap").style.display = "none";
+      document.getElementById("app-content").style.display = "grid";
+      if (cached.gps) {
+        gpsCoords = { ...gpsCoords, ...cached.gps };
+        if (gpsCoords.landmark) {
+          document.getElementById("landmark-input").value = gpsCoords.landmark;
+        }
+      }
+      applyResponseState({ ...cached, fallback_used: true, offline_server_down: true });
+      return true;
+    }
+
     async function restoreSessionIfAny() {
       if (!sessionId) return;
       try {
-        const res = await fetch(`/sessions/${encodeURIComponent(sessionId)}`);
+        const res = await fetchWithTimeout(`/sessions/${encodeURIComponent(sessionId)}`, {}, 5000);
+        if (res.status >= 500) {
+          restoreFromLocalFallback();
+          return;
+        }
         if (!res.ok) {
           if (res.status === 404) {
-            sessionId = null;
-            localStorage.removeItem(SESSION_STORAGE_KEY);
+            const cached = window.SecoursLocalFallback && window.SecoursLocalFallback.loadStoredState();
+            if (cached && cached.offline_server_down && cached.session_id === sessionId) {
+              restoreFromLocalFallback();
+            } else {
+              sessionId = null;
+              localStorage.removeItem(SESSION_STORAGE_KEY);
+              if (window.SecoursLocalFallback) window.SecoursLocalFallback.clearStoredState();
+            }
           }
           return;
         }
         const payload = await res.json();
+        serverDown = false;
         if (payload && payload.state) {
           document.getElementById("lang-gate-wrap").style.display = "none";
           document.getElementById("app-content").style.display = "grid";
@@ -1007,9 +1081,14 @@
               document.getElementById("landmark-input").value = gpsCoords.landmark;
             }
           }
+          if (window.SecoursLocalFallback) {
+            window.SecoursLocalFallback.syncFromServerState(payload.state, gpsCoords);
+          }
           applyResponseState(payload.state);
         }
-      } catch (_) {}
+      } catch (_) {
+        restoreFromLocalFallback();
+      }
     }
 
     function handleFormSubmit(e) {
@@ -1020,7 +1099,11 @@
 
     function resetSession() {
       sessionId = null;
+      serverDown = false;
       localStorage.removeItem(SESSION_STORAGE_KEY);
+      if (window.SecoursLocalFallback) {
+        window.SecoursLocalFallback.clearStoredState();
+      }
       stopCprMetronome();
       resetBurnTimer();
       updateContextualTools(null);

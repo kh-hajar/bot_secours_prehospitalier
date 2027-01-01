@@ -37,7 +37,7 @@ def load_official_docs() -> list[dict[str, Any]]:
 
 
 def _embed_query(text: str) -> list[float]:
-    with httpx.Client(timeout=20.0) as client:
+    with httpx.Client(timeout=httpx.Timeout(10.0, connect=2.5)) as client:
         resp = client.post(
             f"{OLLAMA_URL}/api/embeddings",
             json={"model": EMBED_MODEL, "prompt": text},
@@ -79,35 +79,37 @@ def search_official_guidance(
     scenario_id: str | None = None,
     lang: str = "fr",
     qdrant_client: QdrantClient | None = None,
+    use_vector: bool = True,
 ) -> dict[str, str] | None:
     """Recherche une réponse sourcée dans la documentation officielle (Qdrant + fallback local)."""
-    try:
-        client = qdrant_client or QdrantClient(url=QDRANT_URL)
-        if client.collection_exists(DOCS_COLLECTION):
-            vector = _embed_query(query)
-            query_filter = (
-                Filter(must=[FieldCondition(key="scenario_id", match=MatchValue(value=scenario_id))])
-                if scenario_id
-                else None
-            )
-            hits = client.query_points(
-                collection_name=DOCS_COLLECTION,
-                query=vector,
-                query_filter=query_filter,
-                score_threshold=0.60,
-                limit=1,
-                with_payload=True,
-            ).points
-            if hits:
-                payload = hits[0].payload or {}
-                content = payload.get("content", {})
-                text = content.get(lang, content.get("fr", ""))
-                if text:
-                    return {
-                        "text": text,
-                        "source": payload.get("source", "Documentation officielle"),
-                    }
-    except Exception:
-        logger.warning("Recherche Qdrant docs officiels indisponible — fallback local")
+    if use_vector:
+        try:
+            client = qdrant_client or QdrantClient(url=QDRANT_URL, timeout=3.0)
+            if client.collection_exists(DOCS_COLLECTION):
+                vector = _embed_query(query)
+                query_filter = (
+                    Filter(must=[FieldCondition(key="scenario_id", match=MatchValue(value=scenario_id))])
+                    if scenario_id
+                    else None
+                )
+                hits = client.query_points(
+                    collection_name=DOCS_COLLECTION,
+                    query=vector,
+                    query_filter=query_filter,
+                    score_threshold=0.60,
+                    limit=1,
+                    with_payload=True,
+                ).points
+                if hits:
+                    payload = hits[0].payload or {}
+                    content = payload.get("content", {})
+                    text = content.get(lang, content.get("fr", ""))
+                    if text:
+                        return {
+                            "text": text,
+                            "source": payload.get("source", "Documentation officielle"),
+                        }
+        except Exception:
+            logger.warning("Recherche Qdrant docs officiels indisponible — fallback local")
 
     return _keyword_fallback_doc(query, scenario_id, lang)

@@ -28,14 +28,14 @@ _HTTP_CLIENT: httpx.Client | None = None
 def get_qdrant_client() -> QdrantClient:
     global _QDRANT_CLIENT
     if _QDRANT_CLIENT is None:
-        _QDRANT_CLIENT = QdrantClient(url=QDRANT_URL)
+        _QDRANT_CLIENT = QdrantClient(url=QDRANT_URL, timeout=3.0)
     return _QDRANT_CLIENT
 
 
 def get_http_client() -> httpx.Client:
     global _HTTP_CLIENT
     if _HTTP_CLIENT is None:
-        _HTTP_CLIENT = httpx.Client(timeout=20.0)
+        _HTTP_CLIENT = httpx.Client(timeout=httpx.Timeout(20.0, connect=2.5))
     return _HTTP_CLIENT
 
 VALID_SCENARIOS = [
@@ -168,6 +168,7 @@ Exemples Arabizi / Darija :
 - "kayn dem bezaf mn yedo" -> hemorragie_externe (darija_latin)
 - "t7re9 b lma tayb" -> brulure_grave (darija_latin)
 - "7sel lih chi haja f 7el9o may9derch ytnefes" -> etouffement_obstruction (darija_latin)
+- "kayn rajl kaytkhn9 shno ndir" / "kantkhn9" / "kitkhne9" / "mkhnou9" / "ikhtina9" -> etouffement_obstruction (darija_latin)
 - "ta7 o ma b9ach ki jawb" -> inconscience_pls (darija_latin)
 - "9albo w9ef / ma kitnefes-ch" -> arret_cardiaque (darija_latin)
 - "3endo 7ri9 f sedro" -> malaise_douleur_thoracique (darija_latin)
@@ -181,7 +182,7 @@ Message utilisateur : "{msg}"
 Réponds UNIQUEMENT avec un JSON valide :
 {{"scenario_id": "...", "detected_language": "...", "confidence": 0.0}}
 """
-    fallback_used = False
+    fallback_used = bool(state.get("fallback_used")) if state.get("needs_reclassify") else False
     try:
         parsed = ScenarioClassification.model_validate(_call_ollama_json(prompt))
     except Exception:
@@ -194,7 +195,19 @@ Réponds UNIQUEMENT avec un JSON valide :
 
     display_lang = _normalize_display_lang(state.get("language") or parsed.detected_language)
 
-    if parsed.scenario_id == "inconnu":
+    # Si le LLM renvoie "inconnu" (ex. Arabizi/conjugaison darija comme "kaytkhn9", "kantkhn9", fautes de frappe),
+    # on tente d'abord notre classificateur NLP déterministe par racines morphologiques.
+    if parsed.scenario_id == "inconnu" and not fallback_used:
+        nlp_match = classify_scenario_fallback(msg)
+        if nlp_match.scenario_id != "inconnu":
+            parsed = nlp_match
+            logger.info(
+                "LLM a renvoyé 'inconnu' pour '%s' — secouru par classificateur NLP racine -> %s",
+                msg[:80],
+                parsed.scenario_id,
+            )
+
+    if parsed.scenario_id == "inconnu" and not fallback_used:
         # Tentative de recherche sémantique dans Qdrant (bge-m3) avant de demander une précision
         try:
             q_client = get_qdrant_client()
@@ -219,7 +232,8 @@ Réponds UNIQUEMENT avec un JSON valide :
             query=msg,
             scenario_id=None,
             lang=display_lang,
-            qdrant_client=get_qdrant_client(),
+            qdrant_client=get_qdrant_client() if not fallback_used else None,
+            use_vector=not fallback_used,
         )
         if doc_hit and doc_hit.get("text"):
             return {
@@ -357,7 +371,8 @@ Réponds UNIQUEMENT avec un JSON valide :
             query=msg,
             scenario_id=state.get("scenario_id"),
             lang=display_lang,
-            qdrant_client=get_qdrant_client(),
+            qdrant_client=get_qdrant_client() if not fallback_used else None,
+            use_vector=not fallback_used,
         )
         notice = UI_MESSAGES["no_diagnosis_notice"][display_lang]
         if doc_hit and doc_hit.get("text"):
@@ -477,6 +492,7 @@ def retrieve_step_rag_node(state: SessionState) -> dict[str, Any]:
     lang = _normalize_display_lang(state.get("language", "fr"))
     step_order = state.get("current_step", 1)
     payload: dict[str, Any] | None = None
+    qdrant_fallback = False
 
     try:
         client = get_qdrant_client()
@@ -496,7 +512,17 @@ def retrieve_step_rag_node(state: SessionState) -> dict[str, Any]:
             payload = records[0].payload or {}
     except Exception:
         logger.exception("Erreur Qdrant lors de la lecture de %s:%s — fallback JSON local", scenario_id, step_order)
-        payload = get_step_payload(scenario_id, step_order)
+        qdrant_fallback = True
+
+    if not payload:
+        local_payload = get_step_payload(scenario_id, step_order)
+        if local_payload:
+            if not qdrant_fallback:
+                logger.warning("Étape %s:%s absente de Qdrant — fallback JSON local", scenario_id, step_order)
+            payload = local_payload
+            qdrant_fallback = True
+
+    fallback_used = bool(state.get("fallback_used") or qdrant_fallback)
 
     if not payload:
         return {
@@ -505,6 +531,7 @@ def retrieve_step_rag_node(state: SessionState) -> dict[str, Any]:
             "instruction_short": UI_MESSAGES["protocol_done"][lang],
             "check_question": UI_MESSAGES["ask_responders"][lang],
             "bilan_summary": build_bilan_summary(state),
+            "fallback_used": fallback_used,
         }
 
     title_dict = payload.get("scenario_title", {})
@@ -523,6 +550,7 @@ def retrieve_step_rag_node(state: SessionState) -> dict[str, Any]:
         "check_question": check_dict.get(lang, check_dict.get("fr", "")),
         "is_completed": False,
         "bilan_summary": build_bilan_summary(next_state),
+        "fallback_used": fallback_used,
     }
 
 
