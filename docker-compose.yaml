@@ -19,11 +19,15 @@ services:
     container_name: secours_api
     env_file:
       - .env
+    environment:
+      - SQLITE_PATH=/code/db/secours.db
     expose:
       - "8000"
     volumes:
       - ./app:/code
       - ./data:/code/data:ro
+      - ./tests:/code/tests:ro
+      - sqlite_data:/code/db
     depends_on:
       - qdrant
       - ollama
@@ -47,9 +51,20 @@ services:
     networks:
       - backend_net
 
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: secours_tunnel
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate --url http://nginx:80
+    depends_on:
+      - nginx
+    networks:
+      - edge_net
+
 volumes:
   qdrant_data:
   ollama_data:
+  sqlite_data:
 
 networks:
   edge_net:
